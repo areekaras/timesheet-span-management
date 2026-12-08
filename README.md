@@ -162,10 +162,22 @@ The follow-up change requests in section 8 of the brief are already covered by `
 
 ## AI-use disclosure
 
-**Tool:** Claude (Anthropic), used as a pair programmer throughout. No other external code or libraries.
+**Tool:** Claude (Anthropic), as a pair programmer. No other external code or libraries.
 
-**How I worked with it.** I used a spec-first approach. The BDD scenarios and the date and time rules in this README were agreed first, then turned into tests, then implementation. I decided the rules for the ambiguous cases (sequential day assignment, equal times invalid, disabled spans keeping their place, invalid spans flagged rather than guessed), the module boundary, and the scope cut (no design system, no persistence).
+**Approach (spec first)**
+- BDD scenarios and date rules written and agreed first, then tests, then code.
 
-**What AI helped with.** Drafting the domain code, tests, SwiftUI views and this README from those specs, and explaining compiler errors during setup.
+**My decisions**
+- The rules for ambiguous cases: sequential day assignment, equal times invalid, disabled spans keep their place, invalid spans flagged instead of guessed.
+- The module boundary (domain framework without UI) and the scope cut (no design system, no persistence).
 
-**What I did myself.** Project and repository setup, branching and pull requests, and commit structure. Reviewed every change before committing and ran the tests and the app at each step. Directed the changes made during review: removing magic numbers, splitting long guards and multi-parameter declarations, moving a global helper into a namespace, splitting view bodies into named parts, adding previews, and restricting sample data to debug builds. Checked every brief scenario by hand in the simulator. The failing consecutive-overnight test led to checking the brief's 12 h figure, which is 10 h by the given times.
+**What AI helped with**
+- Drafting domain code, tests, SwiftUI views and this README from the specs.
+- Explaining compiler errors during setup.
+
+**What I did myself**
+- Project and repository setup, branches, pull requests and commit structure.
+- Reviewed every change, ran tests and the app at each step.
+- Directed review changes: no magic numbers, readable guards and declarations, no global helpers, view bodies split into named parts, previews, sample data limited to debug builds.
+- Checked every brief scenario by hand in the simulator.
+- Checked the brief's 12 h figure after the failing test (10 h by the given times).
