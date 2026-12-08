@@ -14,7 +14,10 @@ struct TimeOfDayTests {
         #expect(time.minutesSinceMidnight == expected)
     }
 
-    @Test(arguments: ["", "24:00", "12:60", "-1:00", "+9:00", "9", "9:5", "ab:cd", "12:00:00", "１２:００"])
+    @Test(arguments: [
+        "", "24:00", "12:60", "-1:00", "+9:00",
+        "9", "9:5", "ab:cd", "12:00:00", "１２:００",
+    ])
     func parse_malformedInput_returnsNil(text: String) {
         #expect(TimeOfDay(text) == nil)
     }

@@ -11,11 +11,18 @@ public struct Workday: Sendable {
     }
 
     public func date(atMinute minute: Int) -> Date? {
-        let minutesPerDay = TimeOfDay.minutesPerDay
-        let minuteOfDay = minute % minutesPerDay
-        guard minute >= 0,
-              let day = calendar.date(byAdding: .day, value: minute / minutesPerDay, to: startOfDay)
+        guard minute >= 0 else { return nil }
+
+        let dayOffset = minute / TimeOfDay.minutesPerDay
+        let minuteOfDay = minute % TimeOfDay.minutesPerDay
+        guard let day = calendar.date(byAdding: .day, value: dayOffset, to: startOfDay)
         else { return nil }
-        return calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: day)
+
+        return calendar.date(
+            bySettingHour: minuteOfDay / TimeOfDay.minutesPerHour,
+            minute: minuteOfDay % TimeOfDay.minutesPerHour,
+            second: 0,
+            of: day
+        )
     }
 }

@@ -1,7 +1,7 @@
 /// Places spans on the workday timeline in list order.
 ///
 /// Rules (see README, "Date and time rules"):
-/// - A span starts at the earliest occurrence of its start time at or after the previous valid span's end.
+/// - A span starts at the first occurrence of its start time at or after the previous valid span's end.
 ///   Equal boundaries are contiguous and do not roll over.
 /// - An end time earlier than the start time ends on the following day.
 /// - Equal start and end times are ambiguous (0 h or 24 h) and are rejected.
@@ -19,16 +19,24 @@ public enum TimelineResolver {
         }
     }
 
-    private static func place(_ span: TimeSpan, notBefore timelineEnd: Int) -> Result<Placement, SpanIssue> {
+    private static func place(
+        _ span: TimeSpan,
+        notBefore timelineEnd: Int
+    ) -> Result<Placement, SpanIssue> {
         guard let start = span.start, let end = span.end else { return .failure(.missingTime) }
         guard start != end else { return .failure(.equalStartAndEnd) }
 
         let minutesPerDay = TimeOfDay.minutesPerDay
-        var startMinute = (timelineEnd / minutesPerDay) * minutesPerDay + start.minutesSinceMidnight
+        let timelineEndDay = timelineEnd / minutesPerDay
+
+        var startMinute = timelineEndDay * minutesPerDay + start.minutesSinceMidnight
         if startMinute < timelineEnd {
             startMinute += minutesPerDay
         }
-        let length = (end.minutesSinceMidnight - start.minutesSinceMidnight + minutesPerDay) % minutesPerDay
+
+        let clockDifference = end.minutesSinceMidnight - start.minutesSinceMidnight
+        let length = (clockDifference + minutesPerDay) % minutesPerDay
+
         return .success(Placement(startMinute: startMinute, endMinute: startMinute + length))
     }
 }
