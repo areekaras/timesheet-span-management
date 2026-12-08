@@ -1,6 +1,33 @@
 # Timesheet Span Management
 
-iOS app to view and manage the work and break spans of a workday. Xcode project: `Atlas`.
+iOS app to view and manage the work and break spans of a workday, including overnight shifts. Xcode project: `Atlas`.
+
+## Contents
+- [How to run](#how-to-run)
+- [Supported behaviour](#supported-behaviour)
+- [Requirements (BDD)](#requirements-bdd)
+- [Date and time rules](#date-and-time-rules)
+- [Architecture](#architecture)
+- [Key decisions and trade-offs](#key-decisions-and-trade-offs)
+- [Testing](#testing)
+- [Known limitations](#known-limitations)
+- [Next steps](#next-steps)
+- [Process](#process)
+- [AI-use disclosure](#ai-use-disclosure)
+
+## How to run
+- Xcode 27.2 or later, iOS 17.0 or later. No third-party dependencies.
+- Open `Atlas.xcodeproj`, select the **Atlas** scheme and an iPhone simulator.
+- Run: **⌘R**. Debug builds start with a sample overnight shift so every rule is visible straight away.
+- Test: **⌘U** runs all tests.
+
+## Supported behaviour
+- List spans in order with type, start and end time, calendar day of each end, and duration. Overnight days are highlighted.
+- Add and edit spans (type, start, end, enabled). Start or end can be cleared to represent a missing value.
+- Multiple lunch and paid-break spans, each edited or disabled independently.
+- Disable or enable any span with a swipe, without deleting it. Delete with a swipe, reorder in edit mode.
+- Total worked time from enabled Work spans, total break time, and a warning when invalid spans are excluded.
+- Change the workday date. All dates update.
 
 ## Requirements (BDD)
 
@@ -31,3 +58,114 @@ iOS app to view and manage the work and break spans of a workday. Xcode project:
 | Missing or invalid values? | The span is kept and flagged with the reason. It is excluded from totals, does not move the timeline, and the total shows how many spans it excludes. |
 | Disabled spans? | Kept and shown (dimmed). Excluded from the calculation only. They still hold their place on the timeline, so disabling a span never changes the dates of the others. |
 | Time zones and DST | Durations use wall-clock minutes for the selected workday. DST shifts are not applied. |
+
+## Architecture
+
+Lightweight MVVM with the business rules in their own framework.
+
+```mermaid
+flowchart LR
+    subgraph App["Atlas app target (SwiftUI)"]
+        Views["TimesheetView, SpanRow, SpanEditorView"]
+    end
+    subgraph Core["TimesheetCore framework (no SwiftUI)"]
+        VM["TimesheetViewModel<br/>@MainActor @Observable"]
+        Resolver["TimelineResolver"]
+        Summary["TimesheetSummary"]
+        Workday["Workday"]
+        Models["TimeSpan, TimeOfDay, SpanKind"]
+    end
+    Views --> VM
+    VM --> Resolver
+    VM --> Summary
+    VM --> Workday
+    Resolver --> Models
+    Summary --> Models
+```
+
+| Layer | Responsibility |
+|---|---|
+| `TimeOfDay`, `TimeSpan`, `SpanKind` | Validated values. A time is minutes since midnight, never a formatted string. |
+| `TimelineResolver` | Places spans on one continuous timeline and assigns days. Returns a placement or a `SpanIssue` per span. |
+| `TimesheetSummary` | Worked and break totals, count of excluded invalid spans. |
+| `Workday` | Converts timeline minutes to calendar dates for display. |
+| `TimesheetViewModel` | Holds the span list, the single source of truth. Totals and dates are derived on every read. |
+| SwiftUI views | Display and input only. Formatting lives in `TimesheetFormat`. |
+
+### How a span gets its day
+
+Every time is placed on one line of minutes counted from 00:00 of the workday (day 0 is 0 to 1439, day 1 is 1440 to 2879).
+
+```mermaid
+flowchart TD
+    A[Next span in list order] --> B{Start and end present?}
+    B -- No --> X[Flag missingTime, skip, timeline unchanged]
+    B -- Yes --> C{Start equals end?}
+    C -- Yes --> Y[Flag equalStartAndEnd, skip, timeline unchanged]
+    C -- No --> D[Start = start time on the day of the timeline end]
+    D --> E{Start earlier than timeline end?}
+    E -- Yes --> F[Move start to the next day]
+    E -- No --> G[Keep start]
+    F --> H[Length = end minus start, plus 24 h if end is earlier]
+    G --> H
+    H --> I[Timeline end = start + length]
+    I --> A
+```
+
+Example: Work 22:00 to 02:00 is placed at minutes 1320 to 1560 (day 0 to day 1). Work 02:00 to 08:00 then starts at 1560 (day 1), not earlier, so it is 1560 to 1920. Total 240 + 360 minutes = 10 h.
+
+## Key decisions and trade-offs
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| List order defines chronology | Matches how a timesheet is filled in and the brief's sequential scenarios. Makes day assignment deterministic. | A span entered out of order (a break at 15:00 after work until 17:00) is read as the next day. The UI shows the date in orange and explains the rule. |
+| Equal start and end is invalid | 0 h and 24 h are both plausible. Guessing would produce a misleading total. | A true 24 h span is not supported. |
+| Invalid spans are kept, flagged and excluded | No crash and no silently wrong total. The user sees which span and why. | The total is partial until fixed, so the UI says so. |
+| Disabled spans keep their timeline place | Disabling one span must not move the dates of others. | A disabled span still affects the day of the spans after it. |
+| Domain in a separate framework | Rules are tested without launching the UI and cannot depend on views. | One extra target. |
+| Totals derived, not stored | One source of truth, so state cannot drift after edits. | Recomputed on each read. Negligible for a day of spans. |
+| Minutes as `Int`, dates only for display | Exact arithmetic, no time zone surprises in calculations. | DST is not applied to durations. |
+
+## Testing
+
+Run with **⌘U** (Atlas scheme). Domain tests do not launch the app.
+
+| Suite | Covers |
+|---|---|
+| `TimeOfDayTests` | Valid parsing, malformed input (`24:00`, `12:60`, `+9:00`, `9:5`, letters, extra parts, full-width digits), out-of-range values |
+| `TimelineResolverTests` | Every brief scenario, plus equal boundaries, start earlier than previous end, overnight lunch, span ending at midnight, invalid span in the middle, disabled span not shifting later dates |
+| `WorkdayTests` | Timeline minutes past midnight map to the next calendar day |
+| `TimesheetViewModelTests` | Edit updates totals, disabling one lunch leaves the other unchanged, remove, reorder, next span starts where the last ended |
+
+The follow-up change requests in section 8 of the brief are already covered by `consecutiveOvernightSpans`, `lunchEndingBeforeItStarts_isOvernightLunch`, `equalBoundary_isContiguousWithoutRollover` and `startEarlierThanPreviousEnd_rollsToNextDay`.
+
+## Known limitations
+- Data is in memory only. Not persisted between launches (not required by the brief).
+- Out-of-order entries roll to the next day rather than being detected as overlaps.
+- Durations use wall-clock time. DST transitions are not applied.
+- A span cannot be 24 h or longer.
+- No UI tests yet. Behaviour was checked manually in the simulator against every scenario.
+
+## Next steps
+1. Warn when a rollover creates an unusually long gap, or let the user pick the day for a span.
+2. Persistence behind a repository protocol, with an in-memory implementation for previews and tests (replacing the debug-only sample data).
+3. One UI test for the main flow, and snapshot tests for row states.
+4. A small design system (spacing and type tokens, row and badge components).
+5. Translations through the existing String Catalog.
+6. CI running the tests on every pull request.
+
+## Process
+- Requirements were written as BDD scenarios and date rules first, then implemented test-first. Every commit builds with tests passing.
+- The project scaffold and repo conventions (gitignore, PR template) were prepared before the timed window (PR #1). All assignment work is in the later pull requests.
+- Short-lived branches (`type/short-description`), one purpose each, merged through pull requests with merge commits so the history shows each step.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org).
+
+## AI-use disclosure
+
+**Tool:** Claude (Anthropic), used as a pair programmer throughout. No other external code or libraries.
+
+**How I worked with it.** I used a spec-first approach. The BDD scenarios and the date and time rules in this README were agreed first, then turned into tests, then implementation. I decided the rules for the ambiguous cases (sequential day assignment, equal times invalid, disabled spans keeping their place, invalid spans flagged rather than guessed), the module boundary, and the scope cut (no design system, no persistence).
+
+**What AI helped with.** Drafting the domain code, tests, SwiftUI views and this README from those specs, and explaining compiler errors during setup.
+
+**What I did myself.** Project and repository setup, branching and pull requests, and commit structure. Reviewed every change before committing and ran the tests and the app at each step. Directed the changes made during review: removing magic numbers, splitting long guards and multi-parameter declarations, moving a global helper into a namespace, splitting view bodies into named parts, adding previews, and restricting sample data to debug builds. Checked every brief scenario by hand in the simulator. The failing consecutive-overnight test led to checking the brief's 12 h figure, which is 10 h by the given times.
