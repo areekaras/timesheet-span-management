@@ -156,7 +156,7 @@
         "resources",
       ],
       "build-settings": {
-        "BUILD_LIBRARY_FOR_DISTRIBUTION": "YES",
+        "BUILD_LIBRARY_FOR_DISTRIBUTION": "NO",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "Y8L83HJTF5",
