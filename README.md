@@ -10,13 +10,15 @@ iOS app to view and manage the work and break spans of a workday. Xcode project:
 |---|---|---|---|
 | Simple work span | Work 09:00 to 17:00 | totals are calculated | worked time is 8 h |
 | Single overnight span | Work 22:00 to 02:00 | totals are calculated | worked time is 4 h, ending on the next day |
-| Consecutive overnight spans | Work 22:00 to 02:00, then Work 02:00 to 08:00 | totals are calculated | both spans after midnight are on the next day, worked time is 12 h |
+| Consecutive overnight spans | Work 22:00 to 02:00, then Work 02:00 to 08:00 | totals are calculated | the second span is on the next day, worked time is 10 h (see note below) |
 | Lunch excluded | Work 09:00 to 12:00, Lunch 12:00 to 12:30, Work 12:30 to 17:00 | totals are calculated | worked time is 7.5 h |
 | Paid break excluded | a Paid Break 15:00 to 15:15 | totals are calculated | the break is not counted as worked time |
 | Multiple independent breaks | two lunch spans | one is edited or disabled | the other is unchanged |
 | Disable one lunch | two lunch spans | the first is disabled | it is kept, excluded from totals, the second is unchanged |
 | Invalid or missing time | a span with a missing or invalid time | totals are calculated | the span is flagged, excluded, and the total shows a warning |
 | State consistency | any span | it is edited, disabled, removed or reordered | totals and dates update immediately |
+
+**Note on the consecutive overnight scenario.** The brief expects 12 h for Work 22:00 to 02:00 followed by Work 02:00 to 08:00. By the given times this is 4 h + 6 h = 10 h, so the app and its tests use 10 h. The day assignment (both 02:00 times on the next day) matches the brief.
 
 ## Date and time rules
 
