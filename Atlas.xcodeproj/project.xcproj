@@ -156,7 +156,7 @@
         "resources",
       ],
       "build-settings": {
-        "BUILD_LIBRARY_FOR_DISTRIBUTION": "YES",
+        "BUILD_LIBRARY_FOR_DISTRIBUTION": "NO",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "Y8L83HJTF5",
@@ -282,6 +282,7 @@
     "SDKROOT": "iphoneos",
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
     "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_EMIT_LOC_STRINGS": "YES",
     "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
     "SWIFT_VERSION": "6.0",
     "VALIDATE_PRODUCT[config=Release]": "YES",

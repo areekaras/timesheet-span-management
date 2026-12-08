@@ -9,7 +9,10 @@ struct TimeOfDayTests {
         (" 07:30 ", 450),
         ("23:59", 1439),
     ])
-    func parse_validInput_returnsMinutesSinceMidnight(text: String, expected: Int) throws {
+    func parse_validInput_returnsMinutesSinceMidnight(
+        text: String,
+        expected: Int
+    ) throws {
         let time = try #require(TimeOfDay(text))
         #expect(time.minutesSinceMidnight == expected)
     }
