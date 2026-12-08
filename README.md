@@ -1,44 +1,31 @@
-# Atlas
+# Timesheet Span Management
 
-> _One-line summary of the app/feature (filled in once the assignment is known)._
-
-## Overview
-_What it does, for whom, and the scope delivered within the time box._
-
-## How to run
-- Xcode 27.2+, iOS 17.0+
-- Open `Atlas.xcodeproj`, select the `Atlas` scheme
-- Run: ⌘R · Tests: ⌘U
+iOS app to view and manage the work and break spans of a workday. Xcode project: `Atlas`.
 
 ## Requirements (BDD)
-_Narrative and acceptance criteria as Given / When / Then scenarios._
 
-## Use cases
-_Data, primary course, error courses._
+**Narrative.** As an employee, I want to record my work and break spans for a workday, including overnight shifts, so that my worked time is calculated correctly.
 
-## Architecture
-_Diagram (Mermaid) and module/layer responsibilities._
+| Scenario | Given | When | Then |
+|---|---|---|---|
+| Simple work span | Work 09:00 to 17:00 | totals are calculated | worked time is 8 h |
+| Single overnight span | Work 22:00 to 02:00 | totals are calculated | worked time is 4 h, ending on the next day |
+| Consecutive overnight spans | Work 22:00 to 02:00, then Work 02:00 to 08:00 | totals are calculated | both spans after midnight are on the next day, worked time is 12 h |
+| Lunch excluded | Work 09:00 to 12:00, Lunch 12:00 to 12:30, Work 12:30 to 17:00 | totals are calculated | worked time is 7.5 h |
+| Paid break excluded | a Paid Break 15:00 to 15:15 | totals are calculated | the break is not counted as worked time |
+| Multiple independent breaks | two lunch spans | one is edited or disabled | the other is unchanged |
+| Disable one lunch | two lunch spans | the first is disabled | it is kept, excluded from totals, the second is unchanged |
+| Invalid or missing time | a span with a missing or invalid time | totals are calculated | the span is flagged, excluded, and the total shows a warning |
+| State consistency | any span | it is edited, disabled, removed or reordered | totals and dates update immediately |
 
-## Flow
-_Screen/state flow (Mermaid)._
+## Date and time rules
 
-## API contract
-_Endpoint, payload, types and mapping rules._
-
-## Key decisions and trade-offs
-| Decision | Why | Trade-off |
-|---|---|---|
-
-## Testing strategy
-_Unit (Swift Testing), integration (URLProtocol stub), snapshot, UI — and what each covers._
-
-## How AI was used
-_Specs, decisions and reviews by me; AI used to speed up boilerplate, test drafts and docs. Every change reviewed and covered by tests before merge._
-
-## Process
-- Project scaffold and repo conventions were prepared before the timed window (PR #1). All assignment code, tests and docs were written within the time box.
-- Short-lived branches (`type/short-description`), one purpose each, merged via PRs with merge commits.
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org) and are green (build + tests pass) at every step.
-
-## Next steps
-_What I would do with more time, in priority order._
+| Question | Rule |
+|---|---|
+| Does an end time belong to the same or the next day? | If the end is earlier than the start, the span ends on the next day. 22:00 to 02:00 is 4 h. This also applies to lunch and paid breaks. |
+| How are sequential spans assigned to dates? | Spans are read in list order, which is the chronological order. Each span starts at the first occurrence of its start time **at or after** the end of the previous valid span. If its start time is earlier than that end, it is on the next day. |
+| Equal boundaries (A ends 02:00, B starts 02:00)? | Contiguous, no rollover. |
+| Equal start and end (09:00 to 09:00)? | Invalid. It could mean 0 h or 24 h, so the app does not guess. The span is flagged and excluded. |
+| Missing or invalid values? | The span is kept and flagged with the reason. It is excluded from totals, does not move the timeline, and the total shows how many spans it excludes. |
+| Disabled spans? | Kept and shown (dimmed). Excluded from the calculation only. They still hold their place on the timeline, so disabling a span never changes the dates of the others. |
+| Time zones and DST | Durations use wall-clock minutes for the selected workday. DST shifts are not applied. |
