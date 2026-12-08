@@ -22,38 +22,52 @@ struct SpanEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Type", selection: $draft.kind) {
-                    ForEach(SpanKind.allCases, id: \.self) { kind in
-                        Label(kind.title, systemImage: kind.systemImage).tag(kind)
-                    }
-                }
-
-                Section {
-                    timeField("Start", \.start)
-                    timeField("End", \.end)
-                } footer: {
-                    if let hint {
-                        Text(hint)
-                    }
-                }
-
+                typePicker
+                timesSection
                 Toggle("Enabled", isOn: $draft.isEnabled)
             }
             .navigationTitle(isNew ? "New span" : "Edit span")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        onSave(draft)
-                        dismiss()
-                    }
-                }
+            .toolbar { toolbarContent }
+        }
+    }
+
+    // MARK: - Parts
+
+    private var typePicker: some View {
+        Picker("Type", selection: $draft.kind) {
+            ForEach(SpanKind.allCases, id: \.self) { kind in
+                Label(kind.title, systemImage: kind.systemImage)
+                    .tag(kind)
             }
         }
     }
+
+    private var timesSection: some View {
+        Section {
+            timeField("Start", \.start)
+            timeField("End", \.end)
+        } footer: {
+            if let hint {
+                Text(hint)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Save") {
+                onSave(draft)
+                dismiss()
+            }
+        }
+    }
+
+    // MARK: - Validation hint
 
     private var hint: LocalizedStringKey? {
         guard let start = draft.start, let end = draft.end else {
@@ -75,8 +89,12 @@ struct SpanEditorView: View {
     ) -> some View {
         Toggle(title, isOn: isSetBinding(keyPath))
         if draft[keyPath: keyPath] != nil {
-            DatePicker(title, selection: timeBinding(keyPath), displayedComponents: .hourAndMinute)
-                .labelsHidden()
+            DatePicker(
+                title,
+                selection: timeBinding(keyPath),
+                displayedComponents: .hourAndMinute
+            )
+            .labelsHidden()
         }
     }
 

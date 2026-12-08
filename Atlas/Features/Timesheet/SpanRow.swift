@@ -7,33 +7,46 @@ struct SpanRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: item.span.kind.systemImage)
-                .foregroundStyle(item.span.kind.tint)
-                .accessibilityHidden(true)
-
+            icon
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(item.span.kind.title).font(.headline)
-                    if !item.span.isEnabled {
-                        Text("Disabled")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                header
                 details
             }
-
             Spacer(minLength: 8)
-
-            if case .success(let placement) = item.placement {
-                Text(TimesheetFormat.duration(minutes: placement.durationMinutes))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
+            duration
         }
         .opacity(item.span.isEnabled ? 1 : 0.5)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Parts
+
+    private var icon: some View {
+        Image(systemName: item.span.kind.systemImage)
+            .foregroundStyle(item.span.kind.tint)
+            .accessibilityHidden(true)
+    }
+
+    private var header: some View {
+        HStack {
+            Text(item.span.kind.title)
+                .font(.headline)
+            if !item.span.isEnabled {
+                Text("Disabled")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var duration: some View {
+        if case .success(let placement) = item.placement {
+            Text(TimesheetFormat.duration(minutes: placement.durationMinutes))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
     }
 
     @ViewBuilder

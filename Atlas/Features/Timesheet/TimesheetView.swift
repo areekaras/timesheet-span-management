@@ -8,66 +8,91 @@ struct TimesheetView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    DatePicker(
-                        "Workday",
-                        selection: $viewModel.workdayDate,
-                        displayedComponents: .date
-                    )
-                    SummaryView(summary: viewModel.summary)
-                }
-
-                Section {
-                    ForEach(viewModel.resolvedSpans) { item in
-                        Button {
-                            editor = EditorTarget(span: item.span, isNew: false)
-                        } label: {
-                            SpanRow(item: item, workday: viewModel.workday)
-                        }
-                        .buttonStyle(.plain)
-                        .swipeActions(edge: .leading) {
-                            Button(item.span.isEnabled ? "Disable" : "Enable") {
-                                viewModel.setEnabled(!item.span.isEnabled, forSpanWithID: item.id)
-                            }
-                            .tint(.orange)
-                        }
-                    }
-                    .onDelete { viewModel.removeSpans(atOffsets: $0) }
-                    .onMove { viewModel.moveSpans(fromOffsets: $0, toOffset: $1) }
-                } header: {
-                    Text("Spans in order")
-                } footer: {
-                    Text(
-                        "Spans are read top to bottom. A span that starts earlier than the previous one ended continues on the next day."
-                    )
-                }
+                summarySection
+                spansSection
             }
-            .overlay {
-                if viewModel.spans.isEmpty {
-                    ContentUnavailableView(
-                        "No spans",
-                        systemImage: "clock",
-                        description: Text("Add a work or break span.")
-                    )
-                }
-            }
+            .overlay { emptyState }
             .navigationTitle("Timesheet")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { EditButton() }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add span", systemImage: "plus") {
-                        editor = EditorTarget(span: viewModel.makeNextSpan(), isNew: true)
-                    }
-                }
+            .toolbar { toolbarContent }
+            .sheet(item: $editor, content: editorSheet)
+        }
+    }
+
+    // MARK: - Sections
+
+    private var summarySection: some View {
+        Section {
+            DatePicker(
+                "Workday",
+                selection: $viewModel.workdayDate,
+                displayedComponents: .date
+            )
+            SummaryView(summary: viewModel.summary)
+        }
+    }
+
+    private var spansSection: some View {
+        Section {
+            ForEach(viewModel.resolvedSpans, content: spanRow)
+                .onDelete { viewModel.removeSpans(atOffsets: $0) }
+                .onMove { viewModel.moveSpans(fromOffsets: $0, toOffset: $1) }
+        } header: {
+            Text("Spans in order")
+        } footer: {
+            Text(
+                "Spans are read top to bottom. A span that starts earlier than the previous one ended continues on the next day."
+            )
+        }
+    }
+
+    private func spanRow(_ item: ResolvedSpan) -> some View {
+        Button {
+            editor = EditorTarget(span: item.span, isNew: false)
+        } label: {
+            SpanRow(item: item, workday: viewModel.workday)
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .leading) {
+            toggleEnabledButton(for: item.span)
+        }
+    }
+
+    private func toggleEnabledButton(for span: TimeSpan) -> some View {
+        Button(span.isEnabled ? "Disable" : "Enable") {
+            viewModel.setEnabled(!span.isEnabled, forSpanWithID: span.id)
+        }
+        .tint(.orange)
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if viewModel.spans.isEmpty {
+            ContentUnavailableView(
+                "No spans",
+                systemImage: "clock",
+                description: Text("Add a work or break span.")
+            )
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            EditButton()
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Add span", systemImage: "plus") {
+                editor = EditorTarget(span: viewModel.makeNextSpan(), isNew: true)
             }
-            .sheet(item: $editor) { target in
-                SpanEditorView(span: target.span, isNew: target.isNew) { saved in
-                    if target.isNew {
-                        viewModel.add(saved)
-                    } else {
-                        viewModel.update(saved)
-                    }
-                }
+        }
+    }
+
+    private func editorSheet(for target: EditorTarget) -> some View {
+        SpanEditorView(span: target.span, isNew: target.isNew) { saved in
+            if target.isNew {
+                viewModel.add(saved)
+            } else {
+                viewModel.update(saved)
             }
         }
     }
@@ -97,8 +122,8 @@ private struct SummaryView: View {
                 "Total excludes ^[\(summary.invalidSpanCount) invalid span](inflect: true)",
                 systemImage: "exclamationmark.triangle.fill"
             )
-                .foregroundStyle(.red)
-                .font(.subheadline)
+            .foregroundStyle(.red)
+            .font(.subheadline)
         }
     }
 }
