@@ -1,0 +1,78 @@
+import Foundation
+import Testing
+import TimesheetCore
+
+@MainActor
+struct TimesheetViewModelTests {
+    @Test func editingSpan_updatesTotal() throws {
+        var work = try span(.work, "09:00", "17:00")
+        let sut = makeSUT(spans: [work])
+
+        work.end = TimeOfDay(hour: 18, minute: 0)
+        sut.update(work)
+
+        #expect(sut.summary.workedMinutes == 9 * 60)
+    }
+
+    @Test func disablingOneLunch_leavesOtherLunchUnchanged() throws {
+        let first = try span(.lunch, "12:00", "12:30")
+        let second = try span(.lunch, "12:30", "13:00")
+        let sut = makeSUT(spans: [try span(.work, "09:00", "12:00"), first, second])
+
+        sut.setEnabled(false, forSpanWithID: first.id)
+
+        #expect(sut.spans[1].isEnabled == false)
+        #expect(sut.spans[2] == second)
+        #expect(sut.summary.breakMinutes == 30)
+    }
+
+    @Test func removingSpan_updatesTotal() throws {
+        let sut = makeSUT(spans: [
+            try span(.work, "09:00", "12:00"),
+            try span(.work, "13:00", "17:00"),
+        ])
+
+        sut.removeSpans(atOffsets: [1])
+
+        #expect(sut.spans.count == 1)
+        #expect(sut.summary.workedMinutes == 3 * 60)
+    }
+
+    @Test func movingSpan_changesTimelineOrder() throws {
+        let morning = try span(.work, "09:00", "12:00")
+        let afternoon = try span(.work, "13:00", "17:00")
+        let sut = makeSUT(spans: [afternoon, morning])
+
+        sut.moveSpans(fromOffsets: [1], toOffset: 0)
+
+        #expect(sut.spans.map(\.id) == [morning.id, afternoon.id])
+        #expect(sut.summary.workedMinutes == 7 * 60)
+    }
+
+    @Test func nextSpan_startsWhereLastSpanEnds() throws {
+        let sut = makeSUT(spans: [try span(.work, "22:00", "23:30")])
+
+        let next = sut.makeNextSpan()
+
+        #expect(next.start == TimeOfDay(hour: 23, minute: 30))
+        #expect(next.end == TimeOfDay(hour: 0, minute: 30))
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(spans: [TimeSpan]) -> TimesheetViewModel {
+        TimesheetViewModel(workdayDate: Date(timeIntervalSince1970: 0), spans: spans)
+    }
+
+    private func span(
+        _ kind: SpanKind,
+        _ start: String,
+        _ end: String
+    ) throws -> TimeSpan {
+        TimeSpan(
+            kind: kind,
+            start: try #require(TimeOfDay(start)),
+            end: try #require(TimeOfDay(end))
+        )
+    }
+}
