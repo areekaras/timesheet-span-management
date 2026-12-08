@@ -7,7 +7,10 @@ public struct TimeOfDay: Hashable, Comparable, Sendable {
 
     public let minutesSinceMidnight: Int
 
-    public init?(hour: Int, minute: Int) {
+    public init?(
+        hour: Int,
+        minute: Int
+    ) {
         guard (0..<Self.hoursPerDay).contains(hour),
               (0..<Self.minutesPerHour).contains(minute)
         else { return nil }
@@ -33,7 +36,10 @@ public struct TimeOfDay: Hashable, Comparable, Sendable {
         self.init(hour: hour, minute: minute)
     }
 
-    public init?(date: Date, calendar: Calendar) {
+    public init?(
+        date: Date,
+        calendar: Calendar
+    ) {
         let components = calendar.dateComponents([.hour, .minute], from: date)
         guard let hour = components.hour, let minute = components.minute else { return nil }
 

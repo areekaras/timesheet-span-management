@@ -5,7 +5,10 @@ public struct Workday: Sendable {
     public let startOfDay: Date
     private let calendar: Calendar
 
-    public init(date: Date, calendar: Calendar) {
+    public init(
+        date: Date,
+        calendar: Calendar
+    ) {
         self.calendar = calendar
         self.startOfDay = calendar.startOfDay(for: date)
     }
