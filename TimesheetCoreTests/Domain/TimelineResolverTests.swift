@@ -12,11 +12,13 @@ struct TimelineResolverTests {
     }
 
     @Test func overnightSpan_countsFourHoursAndEndsNextDay() throws {
-        let placement = try placement(of: span(.work, "22:00", "02:00"))
+        let overnight = try span(.work, "22:00", "02:00")
+        let placement = try placement(of: overnight)
 
         #expect(placement.durationMinutes == 4 * 60)
         #expect(placement.startDayOffset == 0)
         #expect(placement.endDayOffset == 1)
+        #expect(summary(of: [overnight]).workedMinutes == 4 * 60)
     }
 
     // The brief states 12 h for this scenario, but 22:00-02:00 (4 h) + 02:00-08:00 (6 h) is 10 h.

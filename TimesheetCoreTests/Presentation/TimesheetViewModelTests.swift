@@ -47,15 +47,17 @@ struct TimesheetViewModelTests {
         #expect(sut.summary.workedMinutes == 3 * 60)
     }
 
-    @Test func movingSpan_changesTimelineOrder() throws {
+    @Test func movingSpan_changesTimelineOrderAndDays() throws {
         let morning = try span(.work, "09:00", "12:00")
         let afternoon = try span(.work, "13:00", "17:00")
         let sut = makeSUT(spans: [afternoon, morning])
+        #expect(try sut.resolvedSpans[1].placement.get().startDayOffset == 1)
 
         sut.moveSpans(fromOffsets: [1], toOffset: 0)
 
         #expect(sut.spans.map(\.id) == [morning.id, afternoon.id])
-        #expect(sut.summary.workedMinutes == 7 * 60)
+        #expect(try sut.resolvedSpans[0].placement.get().startDayOffset == 0)
+        #expect(try sut.resolvedSpans[1].placement.get().startDayOffset == 0)
     }
 
     @Test func nextSpan_startsWhereLastSpanEnds() throws {
