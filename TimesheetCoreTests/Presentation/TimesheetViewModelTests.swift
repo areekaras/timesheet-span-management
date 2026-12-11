@@ -37,14 +37,13 @@ struct TimesheetViewModelTests {
     }
 
     @Test func removingSpan_updatesTotal() throws {
-        let sut = makeSUT(spans: [
-            try span(.work, "09:00", "12:00"),
-            try span(.work, "13:00", "17:00"),
-        ])
+        let morning = try span(.work, "09:00", "12:00")
+        let afternoon = try span(.work, "13:00", "17:00")
+        let sut = makeSUT(spans: [morning, afternoon])
 
         sut.removeSpans(atOffsets: [1])
 
-        #expect(sut.spans.count == 1)
+        #expect(sut.spans.map(\.id) == [morning.id])
         #expect(sut.summary.workedMinutes == 3 * 60)
     }
 

@@ -47,8 +47,11 @@ public final class TimesheetViewModel {
         spans[index].isEnabled = isEnabled
     }
 
+    // Offsets refer to the rows on screen, which are `resolvedSpans`, so they are
+    // looked up in that same list before removing by id.
     public func removeSpans(atOffsets offsets: IndexSet) {
-        let ids = Set(offsets.compactMap { spans.indices.contains($0) ? spans[$0].id : nil })
+        let rows = resolvedSpans
+        let ids = Set(offsets.compactMap { rows.indices.contains($0) ? rows[$0].id : nil })
         spans.removeAll { ids.contains($0.id) }
     }
 
