@@ -95,7 +95,7 @@ flowchart LR
 | `TimelineResolver` | Places spans on one continuous timeline and assigns days. Returns a placement or a `SpanIssue` per span. |
 | `TimesheetSummary` | Worked and break totals, count of excluded invalid spans. |
 | `Workday` | Converts timeline minutes to calendar dates for display. |
-| `TimesheetViewModel` | Holds the span list, the single source of truth. Totals and dates are derived on every read. |
+| `TimesheetViewModel` | Holds the span list, the single source of truth. The resolved timeline and totals are recalculated whenever the list changes. |
 | SwiftUI views | Display and input only. Formatting lives in `TimesheetFormat`. |
 
 ### How a span gets its day
@@ -129,7 +129,7 @@ Example: Work 22:00 to 02:00 is placed at minutes 1320 to 1560 (day 0 to day 1).
 | Invalid spans are kept, flagged and excluded | No crash and no silently wrong total. The user sees which span and why. | The total is partial until fixed, so the UI says so. |
 | Disabled spans keep their timeline place | Disabling one span must not move the dates of others. | A disabled span still affects the day of the spans after it. |
 | Domain in a separate framework | Rules are tested without launching the UI and cannot depend on views. | One extra target. |
-| Totals derived, not stored | One source of truth, so state cannot drift after edits. | Recomputed on each read. Negligible for a day of spans. |
+| Totals derived from the span list | One source of truth, so state cannot drift after edits. | Cached and recalculated on every change to the list, so the timeline is resolved once per edit rather than on every read. |
 | Minutes as `Int`, dates only for display | Exact arithmetic, no time zone surprises in calculations. | DST is not applied to durations. |
 
 ## Testing
