@@ -193,7 +193,6 @@
       "id": "605BFCF030C828DD00F3EB4F",
       "product": "Products/TimesheetCoreTests.xctest",
       "product-type": "bundle.unit-test",
-      "test-host-target": "Atlas",
       "dependencies": [
         "TimesheetCore",
         "Atlas",
@@ -216,7 +215,6 @@
         "SWIFT_EMIT_LOC_STRINGS": "NO",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "TARGETED_DEVICE_FAMILY": "1,2",
-        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Atlas.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Atlas",
       },
     },
   ],
