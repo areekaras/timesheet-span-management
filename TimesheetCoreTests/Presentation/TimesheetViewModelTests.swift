@@ -14,6 +14,16 @@ struct TimesheetViewModelTests {
         #expect(sut.summary.workedMinutes == 9 * 60)
     }
 
+    @Test func addingSameSpanTwice_keepsOneCopy() throws {
+        let work = try span(.work, "20:00", "21:00")
+        let sut = makeSUT(spans: [])
+
+        sut.add(work)
+        sut.add(work)
+
+        #expect(sut.spans.count == 1)
+    }
+
     @Test func disablingOneLunch_leavesOtherLunchUnchanged() throws {
         let first = try span(.lunch, "12:00", "12:30")
         let second = try span(.lunch, "12:30", "13:00")

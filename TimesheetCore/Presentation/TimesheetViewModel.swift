@@ -30,6 +30,7 @@ public final class TimesheetViewModel {
     }
 
     public func add(_ span: TimeSpan) {
+        guard !spans.contains(where: { $0.id == span.id }) else { return }
         spans.append(span)
     }
 
