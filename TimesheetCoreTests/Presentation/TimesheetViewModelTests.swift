@@ -14,6 +14,16 @@ struct TimesheetViewModelTests {
         #expect(sut.summary.workedMinutes == 9 * 60)
     }
 
+    @Test func addingSameSpanTwice_keepsOneCopy() throws {
+        let work = try span(.work, "20:00", "21:00")
+        let sut = makeSUT(spans: [])
+
+        sut.add(work)
+        sut.add(work)
+
+        #expect(sut.spans.count == 1)
+    }
+
     @Test func disablingOneLunch_leavesOtherLunchUnchanged() throws {
         let first = try span(.lunch, "12:00", "12:30")
         let second = try span(.lunch, "12:30", "13:00")
@@ -27,26 +37,27 @@ struct TimesheetViewModelTests {
     }
 
     @Test func removingSpan_updatesTotal() throws {
-        let sut = makeSUT(spans: [
-            try span(.work, "09:00", "12:00"),
-            try span(.work, "13:00", "17:00"),
-        ])
+        let morning = try span(.work, "09:00", "12:00")
+        let afternoon = try span(.work, "13:00", "17:00")
+        let sut = makeSUT(spans: [morning, afternoon])
 
         sut.removeSpans(atOffsets: [1])
 
-        #expect(sut.spans.count == 1)
+        #expect(sut.spans.map(\.id) == [morning.id])
         #expect(sut.summary.workedMinutes == 3 * 60)
     }
 
-    @Test func movingSpan_changesTimelineOrder() throws {
+    @Test func movingSpan_changesTimelineOrderAndDays() throws {
         let morning = try span(.work, "09:00", "12:00")
         let afternoon = try span(.work, "13:00", "17:00")
         let sut = makeSUT(spans: [afternoon, morning])
+        #expect(try sut.resolvedSpans[1].placement.get().startDayOffset == 1)
 
         sut.moveSpans(fromOffsets: [1], toOffset: 0)
 
         #expect(sut.spans.map(\.id) == [morning.id, afternoon.id])
-        #expect(sut.summary.workedMinutes == 7 * 60)
+        #expect(try sut.resolvedSpans[0].placement.get().startDayOffset == 0)
+        #expect(try sut.resolvedSpans[1].placement.get().startDayOffset == 0)
     }
 
     @Test func nextSpan_startsWhereLastSpanEnds() throws {
@@ -67,12 +78,19 @@ struct TimesheetViewModelTests {
     private func span(
         _ kind: SpanKind,
         _ start: String,
-        _ end: String
+        _ end: String,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) throws -> TimeSpan {
-        TimeSpan(
-            kind: kind,
-            start: try #require(TimeOfDay(start)),
-            end: try #require(TimeOfDay(end))
+        let startTime = try #require(
+            TimeOfDay(start),
+            "Invalid start time in test: \(start)",
+            sourceLocation: sourceLocation
         )
+        let endTime = try #require(
+            TimeOfDay(end),
+            "Invalid end time in test: \(end)",
+            sourceLocation: sourceLocation
+        )
+        return TimeSpan(kind: kind, start: startTime, end: endTime)
     }
 }

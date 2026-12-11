@@ -6,7 +6,7 @@ iOS app to view and manage the work and break spans of a workday, including over
 - [How to run](#how-to-run)
 - [Supported behaviour](#supported-behaviour)
 - [Requirements (BDD)](#requirements-bdd)
-- [Date and time rules](#date-and-time-rules)
+- [Date and time rules (assumptions)](#date-and-time-rules-assumptions)
 - [Architecture](#architecture)
 - [Key decisions and trade-offs](#key-decisions-and-trade-offs)
 - [Testing](#testing)
@@ -16,7 +16,7 @@ iOS app to view and manage the work and break spans of a workday, including over
 - [AI-use disclosure](#ai-use-disclosure)
 
 ## How to run
-- Xcode 27.2 or later, iOS 17.0 or later. No third-party dependencies.
+- Built and tested with Xcode 27.2. Minimum iOS 17.0. No third-party dependencies.
 - Open `Atlas.xcodeproj`, select the **Atlas** scheme and an iPhone simulator.
 - Run: **⌘R**. Debug builds start with a sample overnight shift so every rule is visible straight away.
 - Test: **⌘U** runs all tests.
@@ -47,7 +47,13 @@ iOS app to view and manage the work and break spans of a workday, including over
 
 **Note on the consecutive overnight scenario.** The brief expects 12 h for Work 22:00 to 02:00 followed by Work 02:00 to 08:00. By the given times this is 4 h + 6 h = 10 h, so the app and its tests use 10 h. The day assignment (both 02:00 times on the next day) matches the brief.
 
-## Date and time rules
+## Date and time rules (assumptions)
+
+General assumptions:
+- One timesheet covers one workday at a time.
+- List order is the chronological order of the spans.
+- A single span is shorter than 24 hours.
+- Times are wall-clock times in the user's time zone.
 
 | Question | Rule |
 |---|---|
@@ -128,14 +134,14 @@ Example: Work 22:00 to 02:00 is placed at minutes 1320 to 1560 (day 0 to day 1).
 
 ## Testing
 
-Run with **⌘U** (Atlas scheme). Domain tests do not launch the app.
+Run with **⌘U** (Atlas scheme). The core tests have no host application, so they run without launching the app.
 
 | Suite | Covers |
 |---|---|
 | `TimeOfDayTests` | Valid parsing, malformed input (`24:00`, `12:60`, `+9:00`, `9:5`, letters, extra parts, full-width digits), out-of-range values |
 | `TimelineResolverTests` | Every brief scenario, plus equal boundaries, start earlier than previous end, overnight lunch, span ending at midnight, invalid span in the middle, disabled span not shifting later dates |
 | `WorkdayTests` | Timeline minutes past midnight map to the next calendar day |
-| `TimesheetViewModelTests` | Edit updates totals, disabling one lunch leaves the other unchanged, remove, reorder, next span starts where the last ended |
+| `TimesheetViewModelTests` | Edit updates totals, adding the same span twice keeps one copy, disabling one lunch leaves the other unchanged, remove deletes the row shown, reorder changes the day assignment, next span starts where the last ended |
 
 The follow-up change requests in section 8 of the brief are already covered by `consecutiveOvernightSpans`, `lunchEndingBeforeItStarts_isOvernightLunch`, `equalBoundary_isContiguousWithoutRollover` and `startEarlierThanPreviousEnd_rollsToNextDay`.
 

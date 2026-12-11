@@ -12,11 +12,13 @@ struct TimelineResolverTests {
     }
 
     @Test func overnightSpan_countsFourHoursAndEndsNextDay() throws {
-        let placement = try placement(of: span(.work, "22:00", "02:00"))
+        let overnight = try span(.work, "22:00", "02:00")
+        let placement = try placement(of: overnight)
 
         #expect(placement.durationMinutes == 4 * 60)
         #expect(placement.startDayOffset == 0)
         #expect(placement.endDayOffset == 1)
+        #expect(summary(of: [overnight]).workedMinutes == 4 * 60)
     }
 
     // The brief states 12 h for this scenario, but 22:00-02:00 (4 h) + 02:00-08:00 (6 h) is 10 h.
@@ -156,13 +158,25 @@ struct TimelineResolverTests {
         _ kind: SpanKind,
         _ start: String?,
         _ end: String?,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) throws -> TimeSpan {
         TimeSpan(
             kind: kind,
-            start: try start.map { try #require(TimeOfDay($0)) },
-            end: try end.map { try #require(TimeOfDay($0)) },
+            start: try start.map { try time($0, sourceLocation: sourceLocation) },
+            end: try end.map { try time($0, sourceLocation: sourceLocation) },
             isEnabled: isEnabled
+        )
+    }
+
+    private func time(
+        _ text: String,
+        sourceLocation: SourceLocation
+    ) throws -> TimeOfDay {
+        try #require(
+            TimeOfDay(text),
+            "Invalid time in test: \(text)",
+            sourceLocation: sourceLocation
         )
     }
 

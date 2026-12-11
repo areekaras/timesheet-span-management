@@ -6,6 +6,7 @@ struct SpanEditorView: View {
     let onSave: (TimeSpan) -> Void
 
     @State private var draft: TimeSpan
+    @State private var isSaving = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
 
@@ -61,9 +62,12 @@ struct SpanEditorView: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button("Save") {
+                guard !isSaving else { return }
+                isSaving = true
                 onSave(draft)
                 dismiss()
             }
+            .disabled(isSaving)
         }
     }
 
