@@ -8,7 +8,6 @@ struct SpanEditorView: View {
     @State private var draft: TimeSpan
     @State private var isSaving = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.calendar) private var calendar
 
     init(
         span: TimeSpan,
@@ -24,7 +23,7 @@ struct SpanEditorView: View {
         NavigationStack {
             Form {
                 typePicker
-                timesSection
+                SpanTimesSection(span: $draft)
                 Toggle("Enabled", isOn: $draft.isEnabled)
             }
             .navigationTitle(isNew ? "New span" : "Edit span")
@@ -44,17 +43,6 @@ struct SpanEditorView: View {
         }
     }
 
-    private var timesSection: some View {
-        Section {
-            timeField("Start", \.start)
-            timeField("End", \.end)
-        } footer: {
-            if let hint {
-                Text(hint)
-            }
-        }
-    }
-
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
@@ -69,60 +57,6 @@ struct SpanEditorView: View {
             }
             .disabled(isSaving)
         }
-    }
-
-    // MARK: - Validation hint
-
-    private var hint: LocalizedStringKey? {
-        guard let start = draft.start, let end = draft.end else {
-            return "A span without both times is kept but excluded from totals."
-        }
-        if start == end {
-            return "Equal start and end times are ambiguous and excluded from totals."
-        }
-        if end < start {
-            return "Ends on the next day."
-        }
-        return nil
-    }
-
-    @ViewBuilder
-    private func timeField(
-        _ title: LocalizedStringKey,
-        _ keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>
-    ) -> some View {
-        Toggle(title, isOn: isSetBinding(keyPath))
-        if draft[keyPath: keyPath] != nil {
-            DatePicker(
-                title,
-                selection: timeBinding(keyPath),
-                displayedComponents: .hourAndMinute
-            )
-            .labelsHidden()
-        }
-    }
-
-    private func isSetBinding(_ keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> Binding<Bool> {
-        Binding(
-            get: { draft[keyPath: keyPath] != nil },
-            set: { draft[keyPath: keyPath] = $0 ? TimeOfDay(hour: 9, minute: 0) : nil }
-        )
-    }
-
-    private func timeBinding(_ keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> Binding<Date> {
-        Binding(
-            get: {
-                let time = draft[keyPath: keyPath]
-                let date = calendar.date(
-                    bySettingHour: time?.hour ?? 9,
-                    minute: time?.minute ?? 0,
-                    second: 0,
-                    of: .now
-                )
-                return date ?? .now
-            },
-            set: { draft[keyPath: keyPath] = TimeOfDay(date: $0, calendar: calendar) }
-        )
     }
 }
 
