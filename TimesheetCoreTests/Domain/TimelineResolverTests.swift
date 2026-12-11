@@ -156,13 +156,25 @@ struct TimelineResolverTests {
         _ kind: SpanKind,
         _ start: String?,
         _ end: String?,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) throws -> TimeSpan {
         TimeSpan(
             kind: kind,
-            start: try start.map { try #require(TimeOfDay($0)) },
-            end: try end.map { try #require(TimeOfDay($0)) },
+            start: try start.map { try time($0, sourceLocation: sourceLocation) },
+            end: try end.map { try time($0, sourceLocation: sourceLocation) },
             isEnabled: isEnabled
+        )
+    }
+
+    private func time(
+        _ text: String,
+        sourceLocation: SourceLocation
+    ) throws -> TimeOfDay {
+        try #require(
+            TimeOfDay(text),
+            "Invalid time in test: \(text)",
+            sourceLocation: sourceLocation
         )
     }
 

@@ -77,12 +77,19 @@ struct TimesheetViewModelTests {
     private func span(
         _ kind: SpanKind,
         _ start: String,
-        _ end: String
+        _ end: String,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) throws -> TimeSpan {
-        TimeSpan(
-            kind: kind,
-            start: try #require(TimeOfDay(start)),
-            end: try #require(TimeOfDay(end))
+        let startTime = try #require(
+            TimeOfDay(start),
+            "Invalid start time in test: \(start)",
+            sourceLocation: sourceLocation
         )
+        let endTime = try #require(
+            TimeOfDay(end),
+            "Invalid end time in test: \(end)",
+            sourceLocation: sourceLocation
+        )
+        return TimeSpan(kind: kind, start: startTime, end: endTime)
     }
 }
