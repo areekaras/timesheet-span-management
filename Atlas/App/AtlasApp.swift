@@ -10,7 +10,9 @@ struct AtlasApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TimesheetView(viewModel: viewModel)
+            NavigationStack {
+                TimesheetView(viewModel: viewModel)
+            }
         }
     }
 

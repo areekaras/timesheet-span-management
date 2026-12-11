@@ -6,16 +6,14 @@ struct TimesheetView: View {
     @State private var editor: EditorTarget?
 
     var body: some View {
-        NavigationStack {
-            List {
-                summarySection
-                spansSection
-            }
-            .overlay { emptyState }
-            .navigationTitle("Timesheet")
-            .toolbar { toolbarContent }
-            .sheet(item: $editor, content: editorSheet)
+        List {
+            summarySection
+            spansSection
         }
+        .overlay { emptyState }
+        .navigationTitle("Timesheet")
+        .toolbar { toolbarContent }
+        .sheet(item: $editor, content: editorSheet)
     }
 
     // MARK: - Sections
@@ -130,15 +128,19 @@ private struct SummaryView: View {
 
 #if DEBUG
 #Preview("Overnight shift") {
-    TimesheetView(
-        viewModel: TimesheetViewModel(
-            workdayDate: .now,
-            spans: SampleTimesheet.overnightShift
+    NavigationStack {
+        TimesheetView(
+            viewModel: TimesheetViewModel(
+                workdayDate: .now,
+                spans: SampleTimesheet.overnightShift
+            )
         )
-    )
+    }
 }
 
 #Preview("Empty") {
-    TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now))
+    NavigationStack {
+        TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now))
+    }
 }
 #endif
