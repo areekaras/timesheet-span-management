@@ -26,3 +26,6 @@ Package.resolved.orig
 # Secrets / local config
 *.xcconfig.local
 .env
+
+# Locally installed agent skills (third-party content, see CLAUDE.md)
+.claude/skills/
