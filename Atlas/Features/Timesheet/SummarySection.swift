@@ -22,10 +22,14 @@ struct SummarySection: View {
                     .monospacedDigit()
             }
             if !summary.isComplete {
-                Label(
-                    "Total excludes ^[\(summary.invalidSpanCount) invalid span](inflect: true)",
-                    systemImage: "exclamationmark.triangle.fill"
-                )
+                Label {
+                    Text(
+                        "Total excludes ^[\(summary.invalidSpanCount) invalid span](inflect: true)",
+                        comment: "Warning under the totals. The number is how many spans are left out."
+                    )
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
                 .foregroundStyle(.red)
                 .font(.subheadline)
             }
