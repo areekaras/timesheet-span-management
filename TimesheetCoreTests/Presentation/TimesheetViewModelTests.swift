@@ -89,6 +89,43 @@ struct TimesheetViewModelTests {
         #expect(next.end == TimeOfDay(hour: 0, minute: 30))
     }
 
+    @Test func preview_ofNewSpanAfterLateSpan_startsOnNextDay() throws {
+        let sut = makeSUT(spans: [try span(.work, "22:00", "23:00")])
+
+        let preview = sut.preview(try span(.work, "09:00", "10:00"))
+
+        #expect(try preview.placement.get().startDayOffset == 1)
+    }
+
+    @Test func preview_ofEditedSpan_usesItsPlaceInTheList() throws {
+        var morning = try span(.work, "09:00", "12:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.start = TimeOfDay(hour: 8, minute: 0)
+        let preview = sut.preview(morning)
+
+        #expect(try preview.placement.get().startDayOffset == 0)
+        #expect(try preview.placement.get().durationMinutes == 4 * 60)
+    }
+
+    @Test func preview_ofEqualTimes_reportsTheSameIssueAsTheList() throws {
+        let sut = makeSUT(spans: [])
+
+        let preview = sut.preview(try span(.work, "09:00", "09:00"))
+
+        #expect(preview.placement == .failure(.equalStartAndEnd))
+    }
+
+    @Test func preview_doesNotChangeTheList() throws {
+        let work = try span(.work, "09:00", "17:00")
+        let sut = makeSUT(spans: [work])
+
+        _ = sut.preview(try span(.work, "18:00", "19:00"))
+
+        #expect(sut.spans == [work])
+        #expect(sut.summary.workedMinutes == 8 * 60)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(spans: [TimeSpan]) -> TimesheetViewModel {

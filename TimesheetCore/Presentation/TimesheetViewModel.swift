@@ -31,6 +31,21 @@ public final class TimesheetViewModel {
         return TimeSpan(kind: .work, start: start, end: end)
     }
 
+    // Resolves the whole list with the draft in place, because where a span
+    // lands depends on the spans before it, not only on its own times.
+    public func preview(_ draft: TimeSpan) -> ResolvedSpan {
+        var candidate = spans
+        let index: Int
+        if let existing = candidate.firstIndex(where: { $0.id == draft.id }) {
+            candidate[existing] = draft
+            index = existing
+        } else {
+            candidate.append(draft)
+            index = candidate.endIndex - 1
+        }
+        return TimelineResolver.resolve(candidate)[index]
+    }
+
     public func add(_ span: TimeSpan) {
         guard !spans.contains(where: { $0.id == span.id }) else { return }
         spans.append(span)
