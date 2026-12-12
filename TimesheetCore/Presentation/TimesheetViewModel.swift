@@ -27,7 +27,7 @@ public final class TimesheetViewModel {
 
     public func makeNextSpan() -> TimeSpan {
         let start = spans.last?.end ?? .defaultSpanStart
-        let end = oneHourAfter(start)
+        let end = start.adding(minutes: TimeOfDay.minutesPerHour)
         return TimeSpan(kind: .work, start: start, end: end)
     }
 
@@ -77,13 +77,5 @@ public final class TimesheetViewModel {
 
         let newSummary = TimesheetSummary(resolved: resolved)
         if newSummary != summary { summary = newSummary }
-    }
-
-    private func oneHourAfter(_ time: TimeOfDay) -> TimeOfDay? {
-        let minute = (time.minutesSinceMidnight + TimeOfDay.minutesPerHour) % TimeOfDay.minutesPerDay
-        return TimeOfDay(
-            hour: minute / TimeOfDay.minutesPerHour,
-            minute: minute % TimeOfDay.minutesPerHour
-        )
     }
 }

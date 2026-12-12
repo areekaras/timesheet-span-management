@@ -51,7 +51,11 @@ struct SpanTimesSection: View {
 private extension TimeSpan {
     subscript(isSet keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> Bool {
         get { self[keyPath: keyPath] != nil }
-        set { self[keyPath: keyPath] = newValue ? .defaultSpanStart : nil }
+        set { self[keyPath: keyPath] = newValue ? suggestedTime(for: keyPath) : nil }
+    }
+
+    func suggestedTime(for keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> TimeOfDay {
+        keyPath == \.start ? suggestedStart : suggestedEnd
     }
 
     subscript(

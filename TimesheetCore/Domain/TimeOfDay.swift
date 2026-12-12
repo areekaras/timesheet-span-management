@@ -52,6 +52,12 @@ public struct TimeOfDay: Hashable, Comparable, Sendable {
         self.minutesSinceMidnight = minutesSinceMidnight
     }
 
+    public func adding(minutes: Int) -> TimeOfDay {
+        let minutesPerDay = Self.minutesPerDay
+        let wrapped = ((minutesSinceMidnight + minutes) % minutesPerDay + minutesPerDay) % minutesPerDay
+        return TimeOfDay(minutesSinceMidnight: wrapped)
+    }
+
     public var hour: Int { minutesSinceMidnight / Self.minutesPerHour }
     public var minute: Int { minutesSinceMidnight % Self.minutesPerHour }
 
