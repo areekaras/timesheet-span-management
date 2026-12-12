@@ -4,6 +4,17 @@ import TimesheetCore
 
 @MainActor
 struct TimesheetViewModelTests {
+    @Test func initialSpans_areResolvedAndTotalled() throws {
+        let sut = makeSUT(spans: [
+            try span(.work, "09:00", "12:00"),
+            try span(.lunch, "12:00", "12:30"),
+        ])
+
+        #expect(sut.resolvedSpans.count == 2)
+        #expect(sut.summary.workedMinutes == 3 * 60)
+        #expect(sut.summary.breakMinutes == 30)
+    }
+
     @Test func editingSpan_updatesTotal() throws {
         var work = try span(.work, "09:00", "17:00")
         let sut = makeSUT(spans: [work])

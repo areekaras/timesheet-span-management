@@ -55,9 +55,9 @@ struct SpanRow: View {
         case .success(let placement):
             if let start = workday.date(atMinute: placement.startMinute),
                let end = workday.date(atMinute: placement.endMinute) {
-                Text("\(start, format: TimesheetFormat.time) to \(end, format: TimesheetFormat.time)")
+                range(start, end, format: TimesheetFormat.time)
                     .monospacedDigit()
-                Text("\(start, format: TimesheetFormat.day) to \(end, format: TimesheetFormat.day)")
+                range(start, end, format: TimesheetFormat.day)
                     .font(.caption)
                     .foregroundStyle(placement.endDayOffset > 0 ? .orange : .secondary)
             }
@@ -66,6 +66,13 @@ struct SpanRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.red)
         }
+    }
+
+    private func range(_ start: Date, _ end: Date, format: Date.FormatStyle) -> Text {
+        Text(
+            "\(start, format: format) to \(end, format: format)",
+            comment: "Range shown in a span row, as times or as dates. The first value is the start, the second is the end."
+        )
     }
 }
 
