@@ -126,6 +126,39 @@ struct TimesheetViewModelTests {
         #expect(sut.summary.workedMinutes == 8 * 60)
     }
 
+    @Test func spansMoved_whenEditPushesLaterSpanToNextDay_isOne() throws {
+        var morning = try span(.work, "09:00", "12:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.end = TimeOfDay(hour: 14, minute: 0)
+
+        #expect(sut.spansMovedToAnotherDay(by: morning) == 1)
+    }
+
+    @Test func spansMoved_whenEditKeepsDays_isZero() throws {
+        var morning = try span(.work, "09:00", "12:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.end = TimeOfDay(hour: 12, minute: 30)
+
+        #expect(sut.spansMovedToAnotherDay(by: morning) == 0)
+    }
+
+    @Test func spansMoved_whenEditBringsLaterSpanBack_isOne() throws {
+        var morning = try span(.work, "09:00", "14:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.end = TimeOfDay(hour: 12, minute: 0)
+
+        #expect(sut.spansMovedToAnotherDay(by: morning) == 1)
+    }
+
+    @Test func spansMoved_forNewSpan_isZero() throws {
+        let sut = makeSUT(spans: [try span(.work, "22:00", "23:00")])
+
+        #expect(sut.spansMovedToAnotherDay(by: try span(.work, "09:00", "10:00")) == 0)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(spans: [TimeSpan]) -> TimesheetViewModel {

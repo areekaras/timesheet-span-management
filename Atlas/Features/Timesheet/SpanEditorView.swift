@@ -26,7 +26,8 @@ struct SpanEditorView: View {
                 SpanTimesSection(
                     span: $draft,
                     preview: viewModel.preview(draft),
-                    workday: viewModel.workday
+                    workday: viewModel.workday,
+                    movedSpanCount: viewModel.spansMovedToAnotherDay(by: draft)
                 )
                 Toggle("Enabled", isOn: $draft.isEnabled)
             }

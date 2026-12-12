@@ -5,6 +5,7 @@ struct SpanTimesSection: View {
     @Binding var span: TimeSpan
     let preview: ResolvedSpan
     let workday: Workday
+    let movedSpanCount: Int
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -16,6 +17,9 @@ struct SpanTimesSection: View {
                 SpanPlacementHint(placement: preview.placement, workday: workday)
                 if let warning = preview.warning {
                     SpanWarningLabel(warning: warning)
+                }
+                if movedSpanCount > 0 {
+                    MovedSpansLabel(count: movedSpanCount)
                 }
             }
         }

@@ -34,16 +34,22 @@ public final class TimesheetViewModel {
     // Resolves the whole list with the draft in place, because where a span
     // lands depends on the spans before it, not only on its own times.
     public func preview(_ draft: TimeSpan) -> ResolvedSpan {
-        var candidate = spans
-        let index: Int
-        if let existing = candidate.firstIndex(where: { $0.id == draft.id }) {
-            candidate[existing] = draft
-            index = existing
-        } else {
-            candidate.append(draft)
-            index = candidate.endIndex - 1
-        }
+        let (candidate, index) = list(saving: draft)
         return TimelineResolver.resolve(candidate)[index]
+    }
+
+    // Only spans after the draft can move, because placement runs in list order.
+    // A new span is appended, so nothing comes after it.
+    public func spansMovedToAnotherDay(by draft: TimeSpan) -> Int {
+        let (candidate, index) = list(saving: draft)
+        guard index < spans.endIndex else { return 0 }
+
+        let later = (index + 1)...
+        let before = resolvedSpans[later]
+        let after = TimelineResolver.resolve(candidate)[later]
+        return zip(before, after)
+            .filter { startDay(of: $0) != startDay(of: $1) }
+            .count
     }
 
     public func add(_ span: TimeSpan) {
@@ -81,6 +87,20 @@ public final class TimesheetViewModel {
         let insertionIndex = min(destination - source.count(in: 0..<destination), remaining.count)
         remaining.insert(contentsOf: moving, at: max(insertionIndex, 0))
         spans = remaining
+    }
+
+    private func list(saving draft: TimeSpan) -> (spans: [TimeSpan], index: Int) {
+        var candidate = spans
+        if let existing = candidate.firstIndex(where: { $0.id == draft.id }) {
+            candidate[existing] = draft
+            return (candidate, existing)
+        }
+        candidate.append(draft)
+        return (candidate, candidate.endIndex - 1)
+    }
+
+    private func startDay(of item: ResolvedSpan) -> Int? {
+        try? item.placement.get().startDayOffset
     }
 
     // Cached so the timeline is resolved once per change, not on every read.
