@@ -31,13 +31,7 @@ struct TimesheetView: View {
     }
 
     private func editorSheet(for target: EditorTarget) -> some View {
-        SpanEditorView(span: target.span, isNew: target.isNew) { saved in
-            if target.isNew {
-                viewModel.add(saved)
-            } else {
-                viewModel.update(saved)
-            }
-        }
+        SpanEditorView(span: target.span, isNew: target.isNew, viewModel: viewModel)
     }
 }
 

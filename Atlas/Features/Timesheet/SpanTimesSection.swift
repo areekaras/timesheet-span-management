@@ -3,6 +3,8 @@ import TimesheetCore
 
 struct SpanTimesSection: View {
     @Binding var span: TimeSpan
+    let preview: ResolvedSpan
+    let workday: Workday
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -10,9 +12,7 @@ struct SpanTimesSection: View {
             timeField("Start", \.start)
             timeField("End", \.end)
         } footer: {
-            if let hint {
-                Text(hint)
-            }
+            SpanPlacementHint(placement: preview.placement, workday: workday)
         }
     }
 
@@ -30,19 +30,6 @@ struct SpanTimesSection: View {
             )
             .labelsHidden()
         }
-    }
-
-    private var hint: LocalizedStringKey? {
-        guard let start = span.start, let end = span.end else {
-            return "A span without both times is kept but excluded from totals."
-        }
-        if start == end {
-            return "Equal start and end times are ambiguous and excluded from totals."
-        }
-        if end < start {
-            return "Ends on the next day."
-        }
-        return nil
     }
 }
 
