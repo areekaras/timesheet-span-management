@@ -44,6 +44,7 @@ iOS app to view and manage the work and break spans of a workday, including over
 | Disable one lunch | two lunch spans | the first is disabled | it is kept, excluded from totals, the second is unchanged |
 | Invalid or missing time | a span with a missing or invalid time | totals are calculated | the span is flagged, excluded, and the total shows a warning |
 | State consistency | any span | it is edited, disabled, removed or reordered | totals and dates update immediately |
+| Unusually long span | Lunch 12:00 to 11:30 | totals are calculated | it counts as 23.5 h and is flagged with a warning |
 
 **Note on the consecutive overnight scenario.** The brief expects 12 h for Work 22:00 to 02:00 followed by Work 02:00 to 08:00. By the given times this is 4 h + 6 h = 10 h, so the app and its tests use 10 h. The day assignment (both 02:00 times on the next day) matches the brief.
 
@@ -64,6 +65,8 @@ General assumptions:
 | Missing or invalid values? | The span is kept and flagged with the reason. It is excluded from totals, does not move the timeline, and the total shows how many spans it excludes. |
 | Disabled spans? | Kept and shown (dimmed). Excluded from the calculation only. They still hold their place on the timeline, so disabling a span never changes the dates of the others. |
 | Time zones and DST | Durations use wall-clock minutes for the selected workday. DST shifts are not applied. |
+| Unusually long spans? | A lunch or paid break over 2 h, or a work span over 16 h, is kept and counted, with a warning. These lengths are possible but more likely a typo. |
+| Default times in the editor? | A new span starts where the last one ends, or at 09:00 in an empty list, and lasts one hour. Turning a time back on puts it one hour from the other time (start one hour before the end, end one hour after the start). With neither time set, 09:00 to 10:00. |
 
 ## Architecture
 
@@ -79,7 +82,7 @@ flowchart LR
         Resolver["TimelineResolver"]
         Summary["TimesheetSummary"]
         Workday["Workday"]
-        Models["TimeSpan, TimeOfDay, SpanKind"]
+        Models["TimeSpan, TimeOfDay, SpanKind, SpanWarning"]
     end
     Views --> VM
     VM --> Resolver
@@ -92,10 +95,10 @@ flowchart LR
 | Layer | Responsibility |
 |---|---|
 | `TimeOfDay`, `TimeSpan`, `SpanKind` | Validated values. A time is minutes since midnight, never a formatted string. |
-| `TimelineResolver` | Places spans on one continuous timeline and assigns days. Returns a placement or a `SpanIssue` per span. |
+| `TimelineResolver` | Places spans on one continuous timeline and assigns days. Returns a placement or a `SpanIssue` per span. A placed span can carry a `SpanWarning`. |
 | `TimesheetSummary` | Worked and break totals, count of excluded invalid spans. |
 | `Workday` | Converts timeline minutes to calendar dates for display. |
-| `TimesheetViewModel` | Holds the span list, the single source of truth. The resolved timeline and totals are recalculated whenever the list changes. |
+| `TimesheetViewModel` | Holds the span list, the single source of truth. The resolved timeline and totals are recalculated whenever the list changes. Previews a draft in its place in the list, so the editor shows the same result the list will, including how many later spans the edit moves to another day. |
 | SwiftUI views | Display and input only. Formatting lives in `TimesheetFormat`. |
 
 ### How a span gets its day
@@ -124,12 +127,13 @@ Example: Work 22:00 to 02:00 is placed at minutes 1320 to 1560 (day 0 to day 1).
 
 | Decision | Why | Trade-off |
 |---|---|---|
-| List order defines chronology | Matches how a timesheet is filled in and the brief's sequential scenarios. Makes day assignment deterministic. | A span entered out of order (a break at 15:00 after work until 17:00) is read as the next day. The UI shows the date in orange and explains the rule. |
+| List order defines chronology | Matches how a timesheet is filled in and the brief's sequential scenarios. Makes day assignment deterministic. | A span entered out of order (a break at 15:00 after work until 17:00) is read as the next day. The UI shows the date in orange and explains the rule, and the editor shows the date before saving, plus how many later spans an edit moves to another day. |
 | Equal start and end is invalid | 0 h and 24 h are both plausible. Guessing would produce a misleading total. | A true 24 h span is not supported. |
 | Invalid spans are kept, flagged and excluded | No crash and no silently wrong total. The user sees which span and why. | The total is partial until fixed, so the UI says so. |
 | Disabled spans keep their timeline place | Disabling one span must not move the dates of others. | A disabled span still affects the day of the spans after it. |
 | Domain in a separate framework | Rules are tested without launching the UI and cannot depend on views. | One extra target. |
 | Totals derived from the span list | One source of truth, so state cannot drift after edits. | Cached and recalculated on every change to the list, so the timeline is resolved once per edit rather than on every read. |
+| Long spans warn instead of being rejected | A 2.5 h lunch can be real, so the total stays correct and the user is asked to check. | A typo still counts until the user fixes it. |
 | Minutes as `Int`, dates only for display | Exact arithmetic, no time zone surprises in calculations. | DST is not applied to durations. |
 
 ## Testing
@@ -138,10 +142,12 @@ Run with **⌘U** (Atlas scheme). The core tests have no host application, so th
 
 | Suite | Covers |
 |---|---|
-| `TimeOfDayTests` | Valid parsing, malformed input (`24:00`, `12:60`, `+9:00`, `9:5`, letters, extra parts, full-width digits), out-of-range values |
+| `TimeOfDayTests` | Valid parsing, malformed input (`24:00`, `12:60`, `+9:00`, `9:5`, letters, extra parts, full-width digits), out-of-range values, adding minutes across midnight |
+| `TimeSpanTests` | Suggested start and end when a time is turned back on, including across midnight and with no times set |
+| `SpanWarningTests` | Each limit on both sides (exactly at the limit, one minute over), the typo cases, no warning on invalid spans |
 | `TimelineResolverTests` | Every brief scenario, plus equal boundaries, start earlier than previous end, overnight lunch, span ending at midnight, invalid span in the middle, disabled span not shifting later dates |
 | `WorkdayTests` | Timeline minutes past midnight map to the next calendar day |
-| `TimesheetViewModelTests` | Edit updates totals, adding the same span twice keeps one copy, disabling one lunch leaves the other unchanged, remove deletes the row shown, reorder changes the day assignment, next span starts where the last ended |
+| `TimesheetViewModelTests` | Edit updates totals, adding the same span twice keeps one copy, disabling one lunch leaves the other unchanged, remove deletes the row shown, reorder changes the day assignment, next span starts where the last ended or at 09:00, previewing a draft (next-day placement, editing in place, same issue as the list, list unchanged), counting later spans an edit moves (pushed forward, brought back, unchanged, new span) |
 
 The follow-up change requests in section 8 of the brief are already covered by `consecutiveOvernightSpans`, `lunchEndingBeforeItStarts_isOvernightLunch`, `equalBoundary_isContiguousWithoutRollover` and `startEarlierThanPreviousEnd_rollsToNextDay`.
 
@@ -153,7 +159,7 @@ The follow-up change requests in section 8 of the brief are already covered by `
 - No UI tests yet. Behaviour was checked manually in the simulator against every scenario.
 
 ## Next steps
-1. Warn when a rollover creates an unusually long gap, or let the user pick the day for a span.
+1. Let the user pick the day for a span.
 2. Persistence behind a repository protocol, with an in-memory implementation for previews and tests (replacing the debug-only sample data).
 3. One UI test for the main flow, and snapshot tests for row states.
 4. A small design system (spacing and type tokens, row and badge components).
