@@ -47,7 +47,8 @@ struct EditorTarget: Identifiable {
         TimesheetView(
             viewModel: TimesheetViewModel(
                 workdayDate: .now,
-                spans: SampleTimesheet.overnightShift
+                spans: SampleTimesheet.overnightShift,
+                settings: SampleTimesheet.settings
             )
         )
     }
@@ -55,7 +56,7 @@ struct EditorTarget: Identifiable {
 
 #Preview("Empty") {
     NavigationStack {
-        TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now))
+        TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now, settings: SampleTimesheet.settings))
     }
 }
 #endif

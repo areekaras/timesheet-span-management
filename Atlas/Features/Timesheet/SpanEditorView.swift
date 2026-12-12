@@ -74,7 +74,11 @@ struct SpanEditorView: View {
     SpanEditorView(
         span: SampleTimesheet.overnightShift[2],
         isNew: false,
-        viewModel: TimesheetViewModel(workdayDate: .now, spans: SampleTimesheet.overnightShift)
+        viewModel: TimesheetViewModel(
+            workdayDate: .now,
+            spans: SampleTimesheet.overnightShift,
+            settings: SampleTimesheet.settings
+        )
     )
 }
 
@@ -82,7 +86,7 @@ struct SpanEditorView: View {
     SpanEditorView(
         span: TimeSpan(kind: .lunch, start: TimeOfDay(hour: 12, minute: 0), end: nil),
         isNew: true,
-        viewModel: TimesheetViewModel(workdayDate: .now)
+        viewModel: TimesheetViewModel(workdayDate: .now, settings: SampleTimesheet.settings)
     )
 }
 #endif

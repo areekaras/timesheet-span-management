@@ -1,4 +1,5 @@
 #if DEBUG
+import Foundation
 import TimesheetCore
 
 /// Demo data for reviewers and previews. Compiled into debug builds only.
@@ -11,6 +12,8 @@ enum SampleTimesheet {
         span(.lunch, from: (2, 15), to: (2, 45)),
         span(.work, from: (2, 45), to: (6, 0)),
     ]
+
+    static let settings = TimesheetSettings(workTimeZone: .current, hourCounting: .elapsed)
 
     static let rowStates: [TimeSpan] = [
         span(.work, from: (22, 0), to: (2, 0)),

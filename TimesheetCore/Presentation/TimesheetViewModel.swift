@@ -10,16 +10,18 @@ public final class TimesheetViewModel {
     }
     public private(set) var resolvedSpans: [ResolvedSpan] = []
     public private(set) var summary = TimesheetSummary(resolved: [])
+    public let settings: TimesheetSettings
     private let calendar: Calendar
 
     public init(
         workdayDate: Date,
         spans: [TimeSpan] = [],
-        calendar: Calendar = .current
+        settings: TimesheetSettings
     ) {
         self.workdayDate = workdayDate
         self.spans = spans
-        self.calendar = calendar
+        self.settings = settings
+        self.calendar = settings.calendar
         recalculate()
     }
 

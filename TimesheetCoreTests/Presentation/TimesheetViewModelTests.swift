@@ -159,10 +159,26 @@ struct TimesheetViewModelTests {
         #expect(sut.spansMovedToAnotherDay(by: try span(.work, "09:00", "10:00")) == 0)
     }
 
+    @Test func workday_startsAtMidnightInTheWorkTimeZone() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let lateEveningInNewYork = try Date("2026-12-12T03:00:00Z", strategy: .iso8601)
+        let sut = TimesheetViewModel(
+            workdayDate: lateEveningInNewYork,
+            settings: TimesheetSettings(workTimeZone: newYork, hourCounting: .elapsed)
+        )
+
+        let midnightInNewYork = try Date("2026-12-11T05:00:00Z", strategy: .iso8601)
+        #expect(sut.workday.startOfDay == midnightInNewYork)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(spans: [TimeSpan]) -> TimesheetViewModel {
-        TimesheetViewModel(workdayDate: Date(timeIntervalSince1970: 0), spans: spans)
+        TimesheetViewModel(
+            workdayDate: Date(timeIntervalSince1970: 0),
+            spans: spans,
+            settings: TimesheetSettings(workTimeZone: .gmt, hourCounting: .elapsed)
+        )
     }
 
     private func span(
