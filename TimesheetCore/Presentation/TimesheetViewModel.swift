@@ -26,8 +26,8 @@ public final class TimesheetViewModel {
     public var workday: Workday { Workday(date: workdayDate, calendar: calendar) }
 
     public func makeNextSpan() -> TimeSpan {
-        let start = spans.last?.end ?? TimeOfDay(hour: 9, minute: 0)
-        let end = start.flatMap(oneHourAfter)
+        let start = spans.last?.end ?? .defaultSpanStart
+        let end = oneHourAfter(start)
         return TimeSpan(kind: .work, start: start, end: end)
     }
 

@@ -71,6 +71,15 @@ struct TimesheetViewModelTests {
         #expect(try sut.resolvedSpans[1].placement.get().startDayOffset == 0)
     }
 
+    @Test func nextSpan_whenListIsEmpty_startsAtNineForOneHour() {
+        let sut = makeSUT(spans: [])
+
+        let next = sut.makeNextSpan()
+
+        #expect(next.start == TimeOfDay(hour: 9, minute: 0))
+        #expect(next.end == TimeOfDay(hour: 10, minute: 0))
+    }
+
     @Test func nextSpan_startsWhereLastSpanEnds() throws {
         let sut = makeSUT(spans: [try span(.work, "22:00", "23:30")])
 

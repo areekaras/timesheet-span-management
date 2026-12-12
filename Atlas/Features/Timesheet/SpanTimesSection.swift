@@ -51,7 +51,7 @@ struct SpanTimesSection: View {
 private extension TimeSpan {
     subscript(isSet keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> Bool {
         get { self[keyPath: keyPath] != nil }
-        set { self[keyPath: keyPath] = newValue ? TimeOfDay(hour: 9, minute: 0) : nil }
+        set { self[keyPath: keyPath] = newValue ? .defaultSpanStart : nil }
     }
 
     subscript(
@@ -59,10 +59,10 @@ private extension TimeSpan {
         calendar calendar: Calendar
     ) -> Date {
         get {
-            let time = self[keyPath: keyPath]
+            let time = self[keyPath: keyPath] ?? .defaultSpanStart
             let date = calendar.date(
-                bySettingHour: time?.hour ?? 9,
-                minute: time?.minute ?? 0,
+                bySettingHour: time.hour,
+                minute: time.minute,
                 second: 0,
                 of: .now
             )
