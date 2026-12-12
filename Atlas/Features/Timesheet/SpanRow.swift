@@ -61,6 +61,10 @@ struct SpanRow: View {
                     .font(.caption)
                     .foregroundStyle(placement.endDayOffset > 0 ? .orange : .secondary)
             }
+            if let warning = item.warning {
+                SpanWarningLabel(warning: warning)
+                    .font(.caption)
+            }
         case .failure(let issue):
             Label(issue.message, systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline)

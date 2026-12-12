@@ -12,7 +12,12 @@ struct SpanTimesSection: View {
             timeField("Start", \.start)
             timeField("End", \.end)
         } footer: {
-            SpanPlacementHint(placement: preview.placement, workday: workday)
+            VStack(alignment: .leading, spacing: 4) {
+                SpanPlacementHint(placement: preview.placement, workday: workday)
+                if let warning = preview.warning {
+                    SpanWarningLabel(warning: warning)
+                }
+            }
         }
     }
 

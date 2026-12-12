@@ -36,6 +36,15 @@ extension Text {
     }
 }
 
+extension SpanWarning {
+    var message: LocalizedStringKey {
+        switch self {
+        case .longBreak: "Unusually long break. Check the start and end."
+        case .longWork: "Unusually long work span. Check the start and end."
+        }
+    }
+}
+
 extension SpanIssue {
     var message: LocalizedStringKey {
         switch self {
