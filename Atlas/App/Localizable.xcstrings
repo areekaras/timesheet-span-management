@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ to %@" : {
-      "comment" : "A span's start and end, as times or as dates.",
+      "comment" : "Range shown in a span row, as times or as dates. The first value is the start, the second is the end.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

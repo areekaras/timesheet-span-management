@@ -71,7 +71,7 @@ struct SpanRow: View {
     private func range(_ start: Date, _ end: Date, format: Date.FormatStyle) -> Text {
         Text(
             "\(start, format: format) to \(end, format: format)",
-            comment: "A span's start and end, as times or as dates."
+            comment: "Range shown in a span row, as times or as dates. The first value is the start, the second is the end."
         )
     }
 }
