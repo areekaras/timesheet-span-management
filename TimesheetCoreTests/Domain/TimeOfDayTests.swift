@@ -29,4 +29,18 @@ struct TimeOfDayTests {
         #expect(TimeOfDay(hour: 24, minute: 0) == nil)
         #expect(TimeOfDay(hour: 10, minute: -1) == nil)
     }
+
+    @Test(arguments: [
+        ("09:00", 60, "10:00"),
+        ("23:30", 60, "00:30"),
+        ("00:30", -60, "23:30"),
+    ])
+    func adding_wrapsAroundMidnight(
+        start: String,
+        minutes: Int,
+        expected: String
+    ) throws {
+        let time = try #require(TimeOfDay(start))
+        #expect(time.adding(minutes: minutes) == TimeOfDay(expected))
+    }
 }

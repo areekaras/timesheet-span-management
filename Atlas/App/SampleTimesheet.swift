@@ -17,6 +17,7 @@ enum SampleTimesheet {
         span(.lunch, from: (2, 0), to: (2, 30), isEnabled: false),
         span(.paidBreak, from: (3, 0), to: (3, 0)),
         TimeSpan(kind: .work, start: nil, end: TimeOfDay(hour: 8, minute: 0)),
+        span(.lunch, from: (12, 0), to: (11, 30)),
     ]
 
     private static func span(

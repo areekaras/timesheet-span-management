@@ -5,6 +5,8 @@ public struct TimeOfDay: Hashable, Comparable, Sendable {
     public static let hoursPerDay = 24
     public static let minutesPerDay = hoursPerDay * minutesPerHour
 
+    public static let defaultSpanStart = TimeOfDay(minutesSinceMidnight: 9 * minutesPerHour)
+
     public let minutesSinceMidnight: Int
 
     public init?(
@@ -44,6 +46,16 @@ public struct TimeOfDay: Hashable, Comparable, Sendable {
         guard let hour = components.hour, let minute = components.minute else { return nil }
 
         self.init(hour: hour, minute: minute)
+    }
+
+    private init(minutesSinceMidnight: Int) {
+        self.minutesSinceMidnight = minutesSinceMidnight
+    }
+
+    public func adding(minutes: Int) -> TimeOfDay {
+        let minutesPerDay = Self.minutesPerDay
+        let wrapped = ((minutesSinceMidnight + minutes) % minutesPerDay + minutesPerDay) % minutesPerDay
+        return TimeOfDay(minutesSinceMidnight: wrapped)
     }
 
     public var hour: Int { minutesSinceMidnight / Self.minutesPerHour }

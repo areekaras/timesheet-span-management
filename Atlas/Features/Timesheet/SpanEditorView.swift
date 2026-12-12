@@ -3,7 +3,7 @@ import TimesheetCore
 
 struct SpanEditorView: View {
     let isNew: Bool
-    let onSave: (TimeSpan) -> Void
+    let viewModel: TimesheetViewModel
 
     @State private var draft: TimeSpan
     @State private var isSaving = false
@@ -12,18 +12,23 @@ struct SpanEditorView: View {
     init(
         span: TimeSpan,
         isNew: Bool,
-        onSave: @escaping (TimeSpan) -> Void
+        viewModel: TimesheetViewModel
     ) {
         _draft = State(initialValue: span)
         self.isNew = isNew
-        self.onSave = onSave
+        self.viewModel = viewModel
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 typePicker
-                SpanTimesSection(span: $draft)
+                SpanTimesSection(
+                    span: $draft,
+                    preview: viewModel.preview(draft),
+                    workday: viewModel.workday,
+                    movedSpanCount: viewModel.spansMovedToAnotherDay(by: draft)
+                )
                 Toggle("Enabled", isOn: $draft.isEnabled)
             }
             .navigationTitle(isNew ? "New span" : "Edit span")
@@ -52,7 +57,11 @@ struct SpanEditorView: View {
             Button("Save") {
                 guard !isSaving else { return }
                 isSaving = true
-                onSave(draft)
+                if isNew {
+                    viewModel.add(draft)
+                } else {
+                    viewModel.update(draft)
+                }
                 dismiss()
             }
             .disabled(isSaving)
@@ -63,9 +72,9 @@ struct SpanEditorView: View {
 #if DEBUG
 #Preview("Edit overnight span") {
     SpanEditorView(
-        span: SampleTimesheet.rowStates[0],
+        span: SampleTimesheet.overnightShift[2],
         isNew: false,
-        onSave: { _ in }
+        viewModel: TimesheetViewModel(workdayDate: .now, spans: SampleTimesheet.overnightShift)
     )
 }
 
@@ -73,7 +82,7 @@ struct SpanEditorView: View {
     SpanEditorView(
         span: TimeSpan(kind: .lunch, start: TimeOfDay(hour: 12, minute: 0), end: nil),
         isNew: true,
-        onSave: { _ in }
+        viewModel: TimesheetViewModel(workdayDate: .now)
     )
 }
 #endif

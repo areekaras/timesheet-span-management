@@ -55,24 +55,21 @@ struct SpanRow: View {
         case .success(let placement):
             if let start = workday.date(atMinute: placement.startMinute),
                let end = workday.date(atMinute: placement.endMinute) {
-                range(start, end, format: TimesheetFormat.time)
+                Text(rangeFrom: start, to: end, format: TimesheetFormat.time)
                     .monospacedDigit()
-                range(start, end, format: TimesheetFormat.day)
+                Text(rangeFrom: start, to: end, format: TimesheetFormat.day)
                     .font(.caption)
                     .foregroundStyle(placement.endDayOffset > 0 ? .orange : .secondary)
+            }
+            if let warning = item.warning {
+                SpanWarningLabel(warning: warning)
+                    .font(.caption)
             }
         case .failure(let issue):
             Label(issue.message, systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline)
                 .foregroundStyle(.red)
         }
-    }
-
-    private func range(_ start: Date, _ end: Date, format: Date.FormatStyle) -> Text {
-        Text(
-            "\(start, format: format) to \(end, format: format)",
-            comment: "Range shown in a span row, as times or as dates. The first value is the start, the second is the end."
-        )
     }
 }
 

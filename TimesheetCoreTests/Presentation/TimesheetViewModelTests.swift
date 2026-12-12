@@ -71,6 +71,15 @@ struct TimesheetViewModelTests {
         #expect(try sut.resolvedSpans[1].placement.get().startDayOffset == 0)
     }
 
+    @Test func nextSpan_whenListIsEmpty_startsAtNineForOneHour() {
+        let sut = makeSUT(spans: [])
+
+        let next = sut.makeNextSpan()
+
+        #expect(next.start == TimeOfDay(hour: 9, minute: 0))
+        #expect(next.end == TimeOfDay(hour: 10, minute: 0))
+    }
+
     @Test func nextSpan_startsWhereLastSpanEnds() throws {
         let sut = makeSUT(spans: [try span(.work, "22:00", "23:30")])
 
@@ -78,6 +87,76 @@ struct TimesheetViewModelTests {
 
         #expect(next.start == TimeOfDay(hour: 23, minute: 30))
         #expect(next.end == TimeOfDay(hour: 0, minute: 30))
+    }
+
+    @Test func preview_ofNewSpanAfterLateSpan_startsOnNextDay() throws {
+        let sut = makeSUT(spans: [try span(.work, "22:00", "23:00")])
+
+        let preview = sut.preview(try span(.work, "09:00", "10:00"))
+
+        #expect(try preview.placement.get().startDayOffset == 1)
+    }
+
+    @Test func preview_ofEditedSpan_usesItsPlaceInTheList() throws {
+        var morning = try span(.work, "09:00", "12:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.start = TimeOfDay(hour: 8, minute: 0)
+        let preview = sut.preview(morning)
+
+        #expect(try preview.placement.get().startDayOffset == 0)
+        #expect(try preview.placement.get().durationMinutes == 4 * 60)
+    }
+
+    @Test func preview_ofEqualTimes_reportsTheSameIssueAsTheList() throws {
+        let sut = makeSUT(spans: [])
+
+        let preview = sut.preview(try span(.work, "09:00", "09:00"))
+
+        #expect(preview.placement == .failure(.equalStartAndEnd))
+    }
+
+    @Test func preview_doesNotChangeTheList() throws {
+        let work = try span(.work, "09:00", "17:00")
+        let sut = makeSUT(spans: [work])
+
+        _ = sut.preview(try span(.work, "18:00", "19:00"))
+
+        #expect(sut.spans == [work])
+        #expect(sut.summary.workedMinutes == 8 * 60)
+    }
+
+    @Test func spansMoved_whenEditPushesLaterSpanToNextDay_isOne() throws {
+        var morning = try span(.work, "09:00", "12:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.end = TimeOfDay(hour: 14, minute: 0)
+
+        #expect(sut.spansMovedToAnotherDay(by: morning) == 1)
+    }
+
+    @Test func spansMoved_whenEditKeepsDays_isZero() throws {
+        var morning = try span(.work, "09:00", "12:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.end = TimeOfDay(hour: 12, minute: 30)
+
+        #expect(sut.spansMovedToAnotherDay(by: morning) == 0)
+    }
+
+    @Test func spansMoved_whenEditBringsLaterSpanBack_isOne() throws {
+        var morning = try span(.work, "09:00", "14:00")
+        let sut = makeSUT(spans: [morning, try span(.work, "13:00", "17:00")])
+
+        morning.end = TimeOfDay(hour: 12, minute: 0)
+
+        #expect(sut.spansMovedToAnotherDay(by: morning) == 1)
+    }
+
+    @Test func spansMoved_forNewSpan_isZero() throws {
+        let sut = makeSUT(spans: [try span(.work, "22:00", "23:00")])
+
+        #expect(sut.spansMovedToAnotherDay(by: try span(.work, "09:00", "10:00")) == 0)
     }
 
     // MARK: - Helpers

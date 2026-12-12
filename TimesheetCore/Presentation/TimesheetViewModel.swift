@@ -26,9 +26,30 @@ public final class TimesheetViewModel {
     public var workday: Workday { Workday(date: workdayDate, calendar: calendar) }
 
     public func makeNextSpan() -> TimeSpan {
-        let start = spans.last?.end ?? TimeOfDay(hour: 9, minute: 0)
-        let end = start.flatMap(oneHourAfter)
+        let start = spans.last?.end ?? .defaultSpanStart
+        let end = start.adding(minutes: TimeOfDay.minutesPerHour)
         return TimeSpan(kind: .work, start: start, end: end)
+    }
+
+    // Resolves the whole list with the draft in place, because where a span
+    // lands depends on the spans before it, not only on its own times.
+    public func preview(_ draft: TimeSpan) -> ResolvedSpan {
+        let (candidate, index) = list(saving: draft)
+        return TimelineResolver.resolve(candidate)[index]
+    }
+
+    // Only spans after the draft can move, because placement runs in list order.
+    // A new span is appended, so nothing comes after it.
+    public func spansMovedToAnotherDay(by draft: TimeSpan) -> Int {
+        let (candidate, index) = list(saving: draft)
+        guard index < spans.endIndex else { return 0 }
+
+        let later = (index + 1)...
+        let before = resolvedSpans[later]
+        let after = TimelineResolver.resolve(candidate)[later]
+        return zip(before, after)
+            .filter { startDay(of: $0) != startDay(of: $1) }
+            .count
     }
 
     public func add(_ span: TimeSpan) {
@@ -68,6 +89,20 @@ public final class TimesheetViewModel {
         spans = remaining
     }
 
+    private func list(saving draft: TimeSpan) -> (spans: [TimeSpan], index: Int) {
+        var candidate = spans
+        if let existing = candidate.firstIndex(where: { $0.id == draft.id }) {
+            candidate[existing] = draft
+            return (candidate, existing)
+        }
+        candidate.append(draft)
+        return (candidate, candidate.endIndex - 1)
+    }
+
+    private func startDay(of item: ResolvedSpan) -> Int? {
+        try? item.placement.get().startDayOffset
+    }
+
     // Cached so the timeline is resolved once per change, not on every read.
     // Assigning only when the value differs keeps views that read just the
     // summary from redrawing on edits that leave the totals the same.
@@ -77,13 +112,5 @@ public final class TimesheetViewModel {
 
         let newSummary = TimesheetSummary(resolved: resolved)
         if newSummary != summary { summary = newSummary }
-    }
-
-    private func oneHourAfter(_ time: TimeOfDay) -> TimeOfDay? {
-        let minute = (time.minutesSinceMidnight + TimeOfDay.minutesPerHour) % TimeOfDay.minutesPerDay
-        return TimeOfDay(
-            hour: minute / TimeOfDay.minutesPerHour,
-            minute: minute % TimeOfDay.minutesPerHour
-        )
     }
 }

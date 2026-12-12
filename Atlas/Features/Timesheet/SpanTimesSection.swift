@@ -3,6 +3,9 @@ import TimesheetCore
 
 struct SpanTimesSection: View {
     @Binding var span: TimeSpan
+    let preview: ResolvedSpan
+    let workday: Workday
+    let movedSpanCount: Int
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -10,8 +13,14 @@ struct SpanTimesSection: View {
             timeField("Start", \.start)
             timeField("End", \.end)
         } footer: {
-            if let hint {
-                Text(hint)
+            VStack(alignment: .leading, spacing: 4) {
+                SpanPlacementHint(placement: preview.placement, workday: workday)
+                if let warning = preview.warning {
+                    SpanWarningLabel(warning: warning)
+                }
+                if movedSpanCount > 0 {
+                    MovedSpansLabel(count: movedSpanCount)
+                }
             }
         }
     }
@@ -31,19 +40,6 @@ struct SpanTimesSection: View {
             .labelsHidden()
         }
     }
-
-    private var hint: LocalizedStringKey? {
-        guard let start = span.start, let end = span.end else {
-            return "A span without both times is kept but excluded from totals."
-        }
-        if start == end {
-            return "Equal start and end times are ambiguous and excluded from totals."
-        }
-        if end < start {
-            return "Ends on the next day."
-        }
-        return nil
-    }
 }
 
 // Subscripts instead of Binding(get:set:): closure bindings allocate on
@@ -51,7 +47,11 @@ struct SpanTimesSection: View {
 private extension TimeSpan {
     subscript(isSet keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> Bool {
         get { self[keyPath: keyPath] != nil }
-        set { self[keyPath: keyPath] = newValue ? TimeOfDay(hour: 9, minute: 0) : nil }
+        set { self[keyPath: keyPath] = newValue ? suggestedTime(for: keyPath) : nil }
+    }
+
+    func suggestedTime(for keyPath: WritableKeyPath<TimeSpan, TimeOfDay?>) -> TimeOfDay {
+        keyPath == \.start ? suggestedStart : suggestedEnd
     }
 
     subscript(
@@ -59,10 +59,10 @@ private extension TimeSpan {
         calendar calendar: Calendar
     ) -> Date {
         get {
-            let time = self[keyPath: keyPath]
+            let time = self[keyPath: keyPath] ?? .defaultSpanStart
             let date = calendar.date(
-                bySettingHour: time?.hour ?? 9,
-                minute: time?.minute ?? 0,
+                bySettingHour: time.hour,
+                minute: time.minute,
                 second: 0,
                 of: .now
             )

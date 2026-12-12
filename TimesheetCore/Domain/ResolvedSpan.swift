@@ -20,4 +20,13 @@ public struct ResolvedSpan: Identifiable, Equatable, Sendable {
     public let placement: Result<Placement, SpanIssue>
 
     public var id: TimeSpan.ID { span.id }
+
+    public var warning: SpanWarning? {
+        guard case .success(let placement) = placement else { return nil }
+
+        if span.kind.countsAsWork {
+            return placement.durationMinutes > SpanWarning.longWorkMinutes ? .longWork : nil
+        }
+        return placement.durationMinutes > SpanWarning.longBreakMinutes ? .longBreak : nil
+    }
 }

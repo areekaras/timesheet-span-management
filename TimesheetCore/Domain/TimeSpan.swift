@@ -20,4 +20,12 @@ public struct TimeSpan: Identifiable, Hashable, Sendable {
         self.end = end
         self.isEnabled = isEnabled
     }
+
+    public var suggestedStart: TimeOfDay {
+        end?.adding(minutes: -TimeOfDay.minutesPerHour) ?? .defaultSpanStart
+    }
+
+    public var suggestedEnd: TimeOfDay {
+        (start ?? .defaultSpanStart).adding(minutes: TimeOfDay.minutesPerHour)
+    }
 }
