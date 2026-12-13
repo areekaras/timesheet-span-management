@@ -88,6 +88,28 @@ struct DaylightSavingTests {
         #expect(date == firstOneThirty)
     }
 
+    @Test(arguments: [
+        ("2026-03-07", "22:00", "02:30", [SkippedTime.Boundary.end]),
+        ("2026-03-08", "02:15", "02:45", [.start, .end]),
+        ("2026-03-07", "22:00", "06:00", []),
+        ("2026-10-31", "22:00", "01:30", []),
+    ])
+    func skippedTimes_areTheBoundariesThatDidNotExist(
+        night: String,
+        start: String,
+        end: String,
+        expected: [SkippedTime.Boundary]
+    ) throws {
+        let workday = try newYorkWorkday(on: night)
+        let span = TimeSpan(kind: .work, start: try time(start), end: try time(end))
+        let resolved = try #require(TimelineResolver.resolve([span]).first)
+        let placement = try resolved.placement.get()
+
+        let skipped = workday.skippedTimes(of: placement)
+
+        #expect(skipped.map(\.boundary) == expected)
+    }
+
     // MARK: - Helpers
 
     private func newYorkWorkday(on day: String) throws -> Workday {

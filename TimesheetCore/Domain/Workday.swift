@@ -44,6 +44,21 @@ public struct Workday: Sendable {
         return timeExists ? withLaterOffset : withMidnightOffset
     }
 
+    public func skippedTimes(of placement: Placement) -> [SkippedTime] {
+        let boundaries: [(SkippedTime.Boundary, Int)] = [
+            (.start, placement.startMinute),
+            (.end, placement.endMinute),
+        ]
+        return boundaries.compactMap { boundary, minute in
+            guard let date = date(atMinute: minute) else { return nil }
+
+            let clock = calendar.dateComponents([.hour, .minute], from: date)
+            let typedMinute = minute % TimeOfDay.minutesPerDay
+            let readMinute = (clock.hour ?? 0) * TimeOfDay.minutesPerHour + (clock.minute ?? 0)
+            return readMinute == typedMinute ? nil : SkippedTime(boundary: boundary, readAs: date)
+        }
+    }
+
     // Real time between the span's dates, so a night with a clock change
     // is an hour longer or shorter than its clock times suggest.
     public func elapsedMinutes(of placement: Placement) -> Int? {

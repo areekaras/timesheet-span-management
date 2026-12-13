@@ -66,6 +66,10 @@ struct SpanRow: View {
                 SpanWarningLabel(warning: warning)
                     .font(.caption)
             }
+            ForEach(workday.skippedTimes(of: placement), id: \.boundary) { skipped in
+                SkippedTimeLabel(skipped: skipped)
+                    .font(.caption)
+            }
             let clockChange = workday.clockChangeMinutes(of: placement)
             if clockChange != 0 {
                 ClockChangeLabel(minutes: clockChange, hourCounting: hourCounting)

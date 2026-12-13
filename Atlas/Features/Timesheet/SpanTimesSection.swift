@@ -23,6 +23,9 @@ struct SpanTimesSection: View {
                     MovedSpansLabel(count: movedSpanCount)
                 }
                 if case .success(let placement) = preview.placement {
+                    ForEach(workday.skippedTimes(of: placement), id: \.boundary) { skipped in
+                        SkippedTimeLabel(skipped: skipped)
+                    }
                     let clockChange = workday.clockChangeMinutes(of: placement)
                     if clockChange != 0 {
                         ClockChangeLabel(minutes: clockChange, hourCounting: hourCounting)
