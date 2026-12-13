@@ -66,6 +66,11 @@ struct SpanRow: View {
                 SpanWarningLabel(warning: warning)
                     .font(.caption)
             }
+            let clockChange = workday.clockChangeMinutes(of: placement)
+            if clockChange != 0 {
+                ClockChangeLabel(minutes: clockChange, hourCounting: hourCounting)
+                    .font(.caption)
+            }
         case .failure(let issue):
             Label(issue.message, systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline)

@@ -40,4 +40,11 @@ public struct Workday: Sendable {
 
         return Int((end.timeIntervalSince(start) / Self.secondsPerMinute).rounded())
     }
+
+    // Positive when the clocks went back during the span, negative when they
+    // went forward, zero on a normal day.
+    public func clockChangeMinutes(of placement: Placement) -> Int {
+        guard let elapsed = elapsedMinutes(of: placement) else { return 0 }
+        return elapsed - placement.durationMinutes
+    }
 }

@@ -44,6 +44,28 @@ struct DaylightSavingTests {
         #expect(sut.summary.workedMinutes == 9 * 60)
     }
 
+    @Test(arguments: [
+        ("2026-10-31", "22:00", "06:00", 60),
+        ("2026-03-07", "22:00", "06:00", -60),
+        ("2026-11-14", "22:00", "06:00", 0),
+        ("2026-10-31", "18:00", "22:00", 0),
+    ])
+    func clockChange_isElapsedMinusClockTime(
+        night: String,
+        start: String,
+        end: String,
+        expectedMinutes: Int
+    ) throws {
+        let settings = TimesheetSettings(workTimeZone: try newYork(), hourCounting: .elapsed)
+        let workday = Workday(date: try noon(on: night, settings: settings), calendar: settings.calendar)
+        let span = TimeSpan(kind: .work, start: try time(start), end: try time(end))
+        let resolved = try #require(TimelineResolver.resolve([span]).first)
+
+        let placement = try resolved.placement.get()
+
+        #expect(workday.clockChangeMinutes(of: placement) == expectedMinutes)
+    }
+
     // MARK: - Helpers
 
     private func newYork() throws -> TimeZone {

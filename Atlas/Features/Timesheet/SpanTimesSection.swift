@@ -6,6 +6,7 @@ struct SpanTimesSection: View {
     let preview: ResolvedSpan
     let workday: Workday
     let movedSpanCount: Int
+    let hourCounting: TimesheetSettings.HourCounting
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -20,6 +21,12 @@ struct SpanTimesSection: View {
                 }
                 if movedSpanCount > 0 {
                     MovedSpansLabel(count: movedSpanCount)
+                }
+                if case .success(let placement) = preview.placement {
+                    let clockChange = workday.clockChangeMinutes(of: placement)
+                    if clockChange != 0 {
+                        ClockChangeLabel(minutes: clockChange, hourCounting: hourCounting)
+                    }
                 }
             }
         }
