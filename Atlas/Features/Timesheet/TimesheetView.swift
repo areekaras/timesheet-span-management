@@ -7,6 +7,7 @@ struct TimesheetView: View {
 
     var body: some View {
         List {
+            WorkTimeZoneSection(workTimeZone: viewModel.settings.workTimeZone)
             SummarySection(
                 workdayDate: $viewModel.workdayDate,
                 summary: viewModel.summary
