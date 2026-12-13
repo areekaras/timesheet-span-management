@@ -56,6 +56,42 @@ struct EditorTarget: Identifiable {
     }
 }
 
+#Preview("Clocks go back, real time (New York)") {
+    NavigationStack {
+        TimesheetView(
+            viewModel: SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoBackNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .elapsed
+            )
+        )
+    }
+}
+
+#Preview("Clocks go back, by the clock (New York)") {
+    NavigationStack {
+        TimesheetView(
+            viewModel: SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoBackNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .byTheClock
+            )
+        )
+    }
+}
+
+#Preview("Clocks go forward, real time (New York)") {
+    NavigationStack {
+        TimesheetView(
+            viewModel: SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoForwardNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .elapsed
+            )
+        )
+    }
+}
+
 #Preview("Empty") {
     NavigationStack {
         TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now, settings: SampleTimesheet.settings))

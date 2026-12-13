@@ -3,11 +3,7 @@ import TimesheetCore
 
 @main
 struct AtlasApp: App {
-    @State private var viewModel = TimesheetViewModel(
-        workdayDate: .now,
-        spans: AtlasApp.initialSpans,
-        settings: AtlasApp.timesheetSettings
-    )
+    @State private var viewModel = AtlasApp.makeViewModel()
 
     var body: some Scene {
         WindowGroup {
@@ -23,6 +19,23 @@ struct AtlasApp: App {
         workTimeZone: .current,
         hourCounting: .elapsed
     )
+
+    private static func makeViewModel() -> TimesheetViewModel {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains(SampleTimesheet.dstDemoArgument) {
+            return SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoBackNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .elapsed
+            )
+        }
+        #endif
+        return TimesheetViewModel(
+            workdayDate: .now,
+            spans: initialSpans,
+            settings: timesheetSettings
+        )
+    }
 
     private static var initialSpans: [TimeSpan] {
         #if DEBUG

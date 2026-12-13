@@ -84,6 +84,18 @@ struct SpanEditorView: View {
     )
 }
 
+#Preview("End time skipped (New York)") {
+    SpanEditorView(
+        span: SampleTimesheet.skippedEndShift[0],
+        isNew: false,
+        viewModel: SampleTimesheet.newYorkTimesheet(
+            on: SampleTimesheet.clocksGoForwardNight,
+            spans: SampleTimesheet.skippedEndShift,
+            hourCounting: .elapsed
+        )
+    )
+}
+
 #Preview("Missing end time") {
     SpanEditorView(
         span: TimeSpan(kind: .lunch, start: TimeOfDay(hour: 12, minute: 0), end: nil),

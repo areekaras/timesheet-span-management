@@ -94,4 +94,13 @@ struct SpanRow: View {
         )
     }
 }
+
+#Preview("Clock changes in New York") {
+    List(SampleTimesheet.clockChangeRows) { row in
+        Section(row.id) {
+            SpanRow(item: row.item, workday: row.workday, hourCounting: row.hourCounting)
+        }
+    }
+    .workTimeZone(of: SampleTimesheet.newYorkSettings)
+}
 #endif
