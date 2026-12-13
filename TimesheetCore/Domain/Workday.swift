@@ -20,15 +20,28 @@ public struct Workday: Sendable {
 
         let dayOffset = minute / TimeOfDay.minutesPerDay
         let minuteOfDay = minute % TimeOfDay.minutesPerDay
-        guard let day = calendar.date(byAdding: .day, value: dayOffset, to: startOfDay)
+        guard let midnight = calendar.date(byAdding: .day, value: dayOffset, to: startOfDay)
         else { return nil }
 
-        return calendar.date(
-            bySettingHour: minuteOfDay / TimeOfDay.minutesPerHour,
-            minute: minuteOfDay % TimeOfDay.minutesPerHour,
-            second: 0,
-            of: day
-        )
+        return date(minutesAfter: minuteOfDay, midnight: midnight)
+    }
+
+    // Calendar's own matching policies did not keep the minutes of a skipped
+    // time (02:30 became 03:00), so the offset is worked out here instead.
+    // A clock time is read with the offset in force at midnight. If the clocks
+    // changed before that time, it is read with the new offset, unless the time
+    // was skipped: then it stays as if the clock had not jumped (02:30 becomes
+    // 03:30). A time that happens twice (01:30) is the first one.
+    private func date(minutesAfter minutes: Int, midnight: Date) -> Date {
+        let timeZone = calendar.timeZone
+        let midnightOffset = timeZone.secondsFromGMT(for: midnight)
+        let withMidnightOffset = midnight.addingTimeInterval(TimeInterval(minutes) * Self.secondsPerMinute)
+        let laterOffset = timeZone.secondsFromGMT(for: withMidnightOffset)
+        guard laterOffset != midnightOffset else { return withMidnightOffset }
+
+        let withLaterOffset = withMidnightOffset.addingTimeInterval(TimeInterval(midnightOffset - laterOffset))
+        let timeExists = timeZone.secondsFromGMT(for: withLaterOffset) == laterOffset
+        return timeExists ? withLaterOffset : withMidnightOffset
     }
 
     // Real time between the span's dates, so a night with a clock change

@@ -66,7 +66,34 @@ struct DaylightSavingTests {
         #expect(workday.clockChangeMinutes(of: placement) == expectedMinutes)
     }
 
+    @Test func skippedTime_isReadAsIfTheClockHadNotJumped() throws {
+        let workday = try newYorkWorkday(on: "2026-03-07")
+        let twoThirtyNextNight = TimeOfDay.minutesPerDay + 150
+
+        let threeThirtyDaylightTime = try Date("2026-03-08T07:30:00Z", strategy: .iso8601)
+
+        let date = try #require(workday.date(atMinute: twoThirtyNextNight))
+
+        #expect(date == threeThirtyDaylightTime)
+    }
+
+    @Test func repeatedTime_isTheFirstOccurrence() throws {
+        let workday = try newYorkWorkday(on: "2026-10-31")
+        let oneThirtyNextNight = TimeOfDay.minutesPerDay + 90
+
+        let firstOneThirty = try Date("2026-11-01T05:30:00Z", strategy: .iso8601)
+
+        let date = try #require(workday.date(atMinute: oneThirtyNextNight))
+
+        #expect(date == firstOneThirty)
+    }
+
     // MARK: - Helpers
+
+    private func newYorkWorkday(on day: String) throws -> Workday {
+        let settings = TimesheetSettings(workTimeZone: try newYork(), hourCounting: .elapsed)
+        return Workday(date: try noon(on: day, settings: settings), calendar: settings.calendar)
+    }
 
     private func newYork() throws -> TimeZone {
         try #require(TimeZone(identifier: "America/New_York"))
