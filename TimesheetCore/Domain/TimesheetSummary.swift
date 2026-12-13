@@ -5,16 +5,19 @@ public struct TimesheetSummary: Equatable, Sendable {
 
     public var isComplete: Bool { invalidSpanCount == 0 }
 
-    public init(resolved: [ResolvedSpan]) {
+    public init(
+        resolved: [ResolvedSpan],
+        minutes: (Placement) -> Int
+    ) {
         var worked = 0
         var breaks = 0
         var invalid = 0
         for item in resolved where item.span.isEnabled {
             switch item.placement {
             case .success(let placement) where item.span.kind.countsAsWork:
-                worked += placement.durationMinutes
+                worked += minutes(placement)
             case .success(let placement):
-                breaks += placement.durationMinutes
+                breaks += minutes(placement)
             case .failure:
                 invalid += 1
             }

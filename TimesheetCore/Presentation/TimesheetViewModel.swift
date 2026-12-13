@@ -4,12 +4,14 @@ import Observation
 @MainActor
 @Observable
 public final class TimesheetViewModel {
-    public var workdayDate: Date
+    public var workdayDate: Date {
+        didSet { recalculate() }
+    }
     public private(set) var spans: [TimeSpan] {
         didSet { recalculate() }
     }
     public private(set) var resolvedSpans: [ResolvedSpan] = []
-    public private(set) var summary = TimesheetSummary(resolved: [])
+    public private(set) var summary = TimesheetSummary(resolved: [], minutes: \.durationMinutes)
     public let settings: TimesheetSettings
     private let calendar: Calendar
 
@@ -112,7 +114,10 @@ public final class TimesheetViewModel {
         let resolved = TimelineResolver.resolve(spans)
         if resolved != resolvedSpans { resolvedSpans = resolved }
 
-        let newSummary = TimesheetSummary(resolved: resolved)
+        let workday = workday
+        let newSummary = TimesheetSummary(resolved: resolved) { placement in
+            settings.hourCounting.minutes(of: placement, on: workday)
+        }
         if newSummary != summary { summary = newSummary }
     }
 }

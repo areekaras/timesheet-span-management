@@ -33,7 +33,11 @@ struct SpanListSection: View {
         Button {
             editor = EditorTarget(span: item.span, isNew: false)
         } label: {
-            SpanRow(item: item, workday: viewModel.workday)
+            SpanRow(
+                item: item,
+                workday: viewModel.workday,
+                hourCounting: viewModel.settings.hourCounting
+            )
         }
         .buttonStyle(.plain)
         .swipeActions(edge: .leading) {

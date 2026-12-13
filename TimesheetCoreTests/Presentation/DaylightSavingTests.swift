@@ -1,0 +1,63 @@
+import Foundation
+import Testing
+import TimesheetCore
+
+// New York, 2026: clocks go forward on the night of 7 to 8 March and back
+// on the night of 31 October to 1 November.
+@MainActor
+struct DaylightSavingTests {
+    @Test(arguments: [
+        ("2026-03-07", TimesheetSettings.HourCounting.elapsed, 7 * 60),
+        ("2026-10-31", .elapsed, 9 * 60),
+        ("2026-11-14", .elapsed, 8 * 60),
+        ("2026-03-07", .byTheClock, 8 * 60),
+        ("2026-10-31", .byTheClock, 8 * 60),
+    ])
+    func overnightShift_countsHoursByTheCompanyRule(
+        night: String,
+        hourCounting: TimesheetSettings.HourCounting,
+        expectedMinutes: Int
+    ) throws {
+        let settings = TimesheetSettings(workTimeZone: try newYork(), hourCounting: hourCounting)
+        let shift = TimeSpan(kind: .work, start: try time("22:00"), end: try time("06:00"))
+
+        let sut = TimesheetViewModel(
+            workdayDate: try noon(on: night, settings: settings),
+            spans: [shift],
+            settings: settings
+        )
+
+        #expect(sut.summary.workedMinutes == expectedMinutes)
+    }
+
+    @Test func changingWorkdayToClockChangeNight_updatesTheTotal() throws {
+        let settings = TimesheetSettings(workTimeZone: try newYork(), hourCounting: .elapsed)
+        let shift = TimeSpan(kind: .work, start: try time("22:00"), end: try time("06:00"))
+        let sut = TimesheetViewModel(
+            workdayDate: try noon(on: "2026-11-14", settings: settings),
+            spans: [shift],
+            settings: settings
+        )
+
+        sut.workdayDate = try noon(on: "2026-10-31", settings: settings)
+
+        #expect(sut.summary.workedMinutes == 9 * 60)
+    }
+
+    // MARK: - Helpers
+
+    private func newYork() throws -> TimeZone {
+        try #require(TimeZone(identifier: "America/New_York"))
+    }
+
+    private func noon(on day: String, settings: TimesheetSettings) throws -> Date {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        try #require(parts.count == 3, "Invalid date in test: \(day)")
+        let components = DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)
+        return try #require(settings.calendar.date(from: components))
+    }
+
+    private func time(_ text: String) throws -> TimeOfDay {
+        try #require(TimeOfDay(text), "Invalid time in test: \(text)")
+    }
+}

@@ -25,3 +25,14 @@ public struct TimesheetSettings: Equatable, Sendable {
         return calendar
     }
 }
+
+extension TimesheetSettings.HourCounting {
+    public func minutes(of placement: Placement, on workday: Workday) -> Int {
+        switch self {
+        case .byTheClock:
+            placement.durationMinutes
+        case .elapsed:
+            workday.elapsedMinutes(of: placement) ?? placement.durationMinutes
+        }
+    }
+}

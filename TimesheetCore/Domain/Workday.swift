@@ -2,6 +2,8 @@ import Foundation
 
 /// Converts timeline minutes into calendar dates for a given workday.
 public struct Workday: Sendable {
+    private static let secondsPerMinute = 60.0
+
     public let startOfDay: Date
     private let calendar: Calendar
 
@@ -27,5 +29,15 @@ public struct Workday: Sendable {
             second: 0,
             of: day
         )
+    }
+
+    // Real time between the span's dates, so a night with a clock change
+    // is an hour longer or shorter than its clock times suggest.
+    public func elapsedMinutes(of placement: Placement) -> Int? {
+        guard let start = date(atMinute: placement.startMinute),
+              let end = date(atMinute: placement.endMinute)
+        else { return nil }
+
+        return Int((end.timeIntervalSince(start) / Self.secondsPerMinute).rounded())
     }
 }

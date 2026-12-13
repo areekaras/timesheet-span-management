@@ -4,6 +4,7 @@ import TimesheetCore
 struct SpanRow: View {
     let item: ResolvedSpan
     let workday: Workday
+    let hourCounting: TimesheetSettings.HourCounting
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -43,7 +44,7 @@ struct SpanRow: View {
     @ViewBuilder
     private var duration: some View {
         if case .success(let placement) = item.placement {
-            Text(TimesheetFormat.duration(minutes: placement.durationMinutes))
+            Text(TimesheetFormat.duration(minutes: hourCounting.minutes(of: placement, on: workday)))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
@@ -76,7 +77,11 @@ struct SpanRow: View {
 #if DEBUG
 #Preview("Valid, overnight, disabled and invalid") {
     List(TimelineResolver.resolve(SampleTimesheet.rowStates)) { item in
-        SpanRow(item: item, workday: Workday(date: .now, calendar: .current))
+        SpanRow(
+            item: item,
+            workday: Workday(date: .now, calendar: SampleTimesheet.settings.calendar),
+            hourCounting: SampleTimesheet.settings.hourCounting
+        )
     }
 }
 #endif
