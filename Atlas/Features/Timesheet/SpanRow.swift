@@ -5,6 +5,7 @@ struct SpanRow: View {
     let item: ResolvedSpan
     let workday: Workday
     let hourCounting: TimesheetSettings.HourCounting
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -56,9 +57,9 @@ struct SpanRow: View {
         case .success(let placement):
             if let start = workday.date(atMinute: placement.startMinute),
                let end = workday.date(atMinute: placement.endMinute) {
-                Text(rangeFrom: start, to: end, format: TimesheetFormat.time)
+                Text(rangeFrom: start, to: end, format: TimesheetFormat.time(in: timeZone))
                     .monospacedDigit()
-                Text(rangeFrom: start, to: end, format: TimesheetFormat.day)
+                Text(rangeFrom: start, to: end, format: TimesheetFormat.day(in: timeZone))
                     .font(.caption)
                     .foregroundStyle(placement.endDayOffset > 0 ? .orange : .secondary)
             }

@@ -16,6 +16,7 @@ struct TimesheetView: View {
         .navigationTitle("Timesheet")
         .toolbar { toolbarContent }
         .sheet(item: $editor, content: editorSheet)
+        .workTimeZone(of: viewModel.settings)
     }
 
     @ToolbarContentBuilder

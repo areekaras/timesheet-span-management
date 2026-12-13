@@ -36,6 +36,7 @@ struct SpanEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
         }
+        .workTimeZone(of: viewModel.settings)
     }
 
     // MARK: - Parts
