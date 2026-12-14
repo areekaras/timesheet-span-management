@@ -30,7 +30,7 @@ struct TimelineResolverTests {
 
         #expect(second.startDayOffset == 1)
         #expect(second.endDayOffset == 1)
-        #expect(TimesheetSummary(resolved: resolved).workedMinutes == 10 * 60)
+        #expect(TimesheetSummary(resolved: resolved, minutes: \.durationMinutes).workedMinutes == 10 * 60)
     }
 
     @Test func lunchIsExcludedFromWorkedTime() throws {
@@ -73,7 +73,7 @@ struct TimelineResolverTests {
             try span(.work, nil, "17:00"),
             try span(.work, "13:00", nil),
         ])
-        let summary = TimesheetSummary(resolved: resolved)
+        let summary = TimesheetSummary(resolved: resolved, minutes: \.durationMinutes)
 
         #expect(resolved[1].placement == .failure(.missingTime))
         #expect(resolved[2].placement == .failure(.missingTime))
@@ -88,7 +88,7 @@ struct TimelineResolverTests {
         let resolved = TimelineResolver.resolve([try span(.work, "09:00", "09:00")])
 
         #expect(resolved[0].placement == .failure(.equalStartAndEnd))
-        #expect(TimesheetSummary(resolved: resolved).workedMinutes == 0)
+        #expect(TimesheetSummary(resolved: resolved, minutes: \.durationMinutes).workedMinutes == 0)
     }
 
     @Test func equalBoundary_isContiguousWithoutRollover() throws {
@@ -108,7 +108,7 @@ struct TimelineResolverTests {
         let second = try resolved[1].placement.get()
 
         #expect(second.startDayOffset == 1)
-        #expect(TimesheetSummary(resolved: resolved).workedMinutes == 7 * 60)
+        #expect(TimesheetSummary(resolved: resolved, minutes: \.durationMinutes).workedMinutes == 7 * 60)
     }
 
     @Test func lunchEndingBeforeItStarts_isOvernightLunch() throws {
@@ -133,7 +133,7 @@ struct TimelineResolverTests {
         ])
 
         #expect(try resolved[2].placement.get().startDayOffset == 1)
-        #expect(TimesheetSummary(resolved: resolved).workedMinutes == 10 * 60)
+        #expect(TimesheetSummary(resolved: resolved, minutes: \.durationMinutes).workedMinutes == 10 * 60)
     }
 
     @Test func disabledSpan_keepsItsPlaceSoLaterDatesDoNotShift() throws {
@@ -149,7 +149,7 @@ struct TimelineResolverTests {
         ])
 
         #expect(enabled[2].placement == disabled[2].placement)
-        #expect(TimesheetSummary(resolved: disabled).workedMinutes == 3 * 60 + 210)
+        #expect(TimesheetSummary(resolved: disabled, minutes: \.durationMinutes).workedMinutes == 3 * 60 + 210)
     }
 
     // MARK: - Helpers
@@ -181,7 +181,7 @@ struct TimelineResolverTests {
     }
 
     private func summary(of spans: [TimeSpan]) -> TimesheetSummary {
-        TimesheetSummary(resolved: TimelineResolver.resolve(spans))
+        TimesheetSummary(resolved: TimelineResolver.resolve(spans), minutes: \.durationMinutes)
     }
 
     private func placement(of span: TimeSpan) throws -> Placement {

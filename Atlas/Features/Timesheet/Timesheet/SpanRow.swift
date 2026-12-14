@@ -4,6 +4,8 @@ import TimesheetCore
 struct SpanRow: View {
     let item: ResolvedSpan
     let workday: Workday
+    let hourCounting: TimesheetSettings.HourCounting
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -43,7 +45,7 @@ struct SpanRow: View {
     @ViewBuilder
     private var duration: some View {
         if case .success(let placement) = item.placement {
-            Text(TimesheetFormat.duration(minutes: placement.durationMinutes))
+            Text(TimesheetFormat.duration(minutes: hourCounting.minutes(of: placement, on: workday)))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
@@ -55,14 +57,23 @@ struct SpanRow: View {
         case .success(let placement):
             if let start = workday.date(atMinute: placement.startMinute),
                let end = workday.date(atMinute: placement.endMinute) {
-                Text(rangeFrom: start, to: end, format: TimesheetFormat.time)
+                Text(rangeFrom: start, to: end, format: TimesheetFormat.time(in: timeZone))
                     .monospacedDigit()
-                Text(rangeFrom: start, to: end, format: TimesheetFormat.day)
+                Text(rangeFrom: start, to: end, format: TimesheetFormat.day(in: timeZone))
                     .font(.caption)
                     .foregroundStyle(placement.endDayOffset > 0 ? .orange : .secondary)
             }
             if let warning = item.warning {
                 SpanWarningLabel(warning: warning)
+                    .font(.caption)
+            }
+            ForEach(workday.clockChangeTimes(of: placement), id: \.boundary) { time in
+                ClockChangeTimeLabel(time: time)
+                    .font(.caption)
+            }
+            let clockChange = workday.clockChangeMinutes(of: placement)
+            if clockChange != 0 {
+                ClockChangeLabel(minutes: clockChange, hourCounting: hourCounting)
                     .font(.caption)
             }
         case .failure(let issue):
@@ -76,7 +87,20 @@ struct SpanRow: View {
 #if DEBUG
 #Preview("Valid, overnight, disabled and invalid") {
     List(TimelineResolver.resolve(SampleTimesheet.rowStates)) { item in
-        SpanRow(item: item, workday: Workday(date: .now, calendar: .current))
+        SpanRow(
+            item: item,
+            workday: Workday(date: .now, calendar: SampleTimesheet.settings.calendar),
+            hourCounting: SampleTimesheet.settings.hourCounting
+        )
     }
+}
+
+#Preview("Clock changes in New York") {
+    List(SampleTimesheet.clockChangeRows) { row in
+        Section(row.id) {
+            SpanRow(item: row.item, workday: row.workday, hourCounting: row.hourCounting)
+        }
+    }
+    .workTimeZone(of: SampleTimesheet.newYorkSettings)
 }
 #endif

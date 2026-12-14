@@ -4,6 +4,7 @@ import TimesheetCore
 struct SpanPlacementHint: View {
     let placement: Result<Placement, SpanIssue>
     let workday: Workday
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         switch placement {
@@ -14,11 +15,11 @@ struct SpanPlacementHint: View {
                let end = workday.date(atMinute: placement.endMinute) {
                 if placement.startDayOffset == placement.endDayOffset {
                     Text(
-                        "On \(start, format: TimesheetFormat.day)",
+                        "On \(start, format: TimesheetFormat.day(in: timeZone))",
                         comment: "Editor hint: the span falls on a later day than the workday. The value is that day."
                     )
                 } else {
-                    Text(rangeFrom: start, to: end, format: TimesheetFormat.day)
+                    Text(rangeFrom: start, to: end, format: TimesheetFormat.day(in: timeZone))
                 }
             }
         case .success:

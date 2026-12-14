@@ -22,12 +22,14 @@ struct SpanEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                WorkTimeZoneSection(workTimeZone: viewModel.settings.workTimeZone)
                 typePicker
                 SpanTimesSection(
                     span: $draft,
                     preview: viewModel.preview(draft),
                     workday: viewModel.workday,
-                    movedSpanCount: viewModel.spansMovedToAnotherDay(by: draft)
+                    movedSpanCount: viewModel.spansMovedToAnotherDay(by: draft),
+                    hourCounting: viewModel.settings.hourCounting
                 )
                 Toggle("Enabled", isOn: $draft.isEnabled)
             }
@@ -35,6 +37,7 @@ struct SpanEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
         }
+        .workTimeZone(of: viewModel.settings)
     }
 
     // MARK: - Parts
@@ -74,7 +77,23 @@ struct SpanEditorView: View {
     SpanEditorView(
         span: SampleTimesheet.overnightShift[2],
         isNew: false,
-        viewModel: TimesheetViewModel(workdayDate: .now, spans: SampleTimesheet.overnightShift)
+        viewModel: TimesheetViewModel(
+            workdayDate: .now,
+            spans: SampleTimesheet.overnightShift,
+            settings: SampleTimesheet.settings
+        )
+    )
+}
+
+#Preview("End time skipped (New York)") {
+    SpanEditorView(
+        span: SampleTimesheet.skippedEndShift[0],
+        isNew: false,
+        viewModel: SampleTimesheet.newYorkTimesheet(
+            on: SampleTimesheet.clocksGoForwardNight,
+            spans: SampleTimesheet.skippedEndShift,
+            hourCounting: .elapsed
+        )
     )
 }
 
@@ -82,7 +101,7 @@ struct SpanEditorView: View {
     SpanEditorView(
         span: TimeSpan(kind: .lunch, start: TimeOfDay(hour: 12, minute: 0), end: nil),
         isNew: true,
-        viewModel: TimesheetViewModel(workdayDate: .now)
+        viewModel: TimesheetViewModel(workdayDate: .now, settings: SampleTimesheet.settings)
     )
 }
 #endif

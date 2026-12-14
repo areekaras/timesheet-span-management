@@ -7,6 +7,7 @@ struct TimesheetView: View {
 
     var body: some View {
         List {
+            WorkTimeZoneSection(workTimeZone: viewModel.settings.workTimeZone)
             SummarySection(
                 workdayDate: $viewModel.workdayDate,
                 summary: viewModel.summary
@@ -16,6 +17,7 @@ struct TimesheetView: View {
         .navigationTitle("Timesheet")
         .toolbar { toolbarContent }
         .sheet(item: $editor, content: editorSheet)
+        .workTimeZone(of: viewModel.settings)
     }
 
     @ToolbarContentBuilder
@@ -47,7 +49,44 @@ struct EditorTarget: Identifiable {
         TimesheetView(
             viewModel: TimesheetViewModel(
                 workdayDate: .now,
-                spans: SampleTimesheet.overnightShift
+                spans: SampleTimesheet.overnightShift,
+                settings: SampleTimesheet.settings
+            )
+        )
+    }
+}
+
+#Preview("Clocks go back, real time (New York)") {
+    NavigationStack {
+        TimesheetView(
+            viewModel: SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoBackNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .elapsed
+            )
+        )
+    }
+}
+
+#Preview("Clocks go back, by the clock (New York)") {
+    NavigationStack {
+        TimesheetView(
+            viewModel: SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoBackNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .byTheClock
+            )
+        )
+    }
+}
+
+#Preview("Clocks go forward, real time (New York)") {
+    NavigationStack {
+        TimesheetView(
+            viewModel: SampleTimesheet.newYorkTimesheet(
+                on: SampleTimesheet.clocksGoForwardNight,
+                spans: SampleTimesheet.newYorkNightShift,
+                hourCounting: .elapsed
             )
         )
     }
@@ -55,7 +94,7 @@ struct EditorTarget: Identifiable {
 
 #Preview("Empty") {
     NavigationStack {
-        TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now))
+        TimesheetView(viewModel: TimesheetViewModel(workdayDate: .now, settings: SampleTimesheet.settings))
     }
 }
 #endif
