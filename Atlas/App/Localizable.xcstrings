@@ -129,8 +129,14 @@
     "The end time didn't exist on this night because the clocks went forward. It's counted until %@." : {
       "comment" : "Hint when a span ends in the hour skipped by daylight saving time. The value is the time used instead, such as 3:30 AM."
     },
+    "The end time happens twice on this night because the clocks went back. It's counted as the first %@, before the change. If you meant the second one, ask your manager to correct it." : {
+      "comment" : "Hint when a span ends in the hour repeated at the end of daylight saving time. The value is that time, such as 1:30 AM."
+    },
     "The start time didn't exist on this night because the clocks went forward. It's counted from %@." : {
       "comment" : "Hint when a span starts in the hour skipped by daylight saving time. The value is the time used instead, such as 3:30 AM."
+    },
+    "The start time happens twice on this night because the clocks went back. It's counted as the first %@, before the change. If you meant the second one, ask your manager to correct it." : {
+      "comment" : "Hint when a span starts in the hour repeated at the end of daylight saving time. The value is that time, such as 1:30 AM."
     },
     "Times on this timesheet are in %@. Your phone is set to %@." : {
       "comment" : "Notice when the phone's time zone differs from the work time zone. The first value is the work time zone's name, the second is the phone's.",

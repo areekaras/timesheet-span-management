@@ -22,6 +22,7 @@ struct SpanEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                WorkTimeZoneSection(workTimeZone: viewModel.settings.workTimeZone)
                 typePicker
                 SpanTimesSection(
                     span: $draft,

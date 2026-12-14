@@ -32,11 +32,12 @@ enum SampleTimesheet {
     static let clocksGoForwardNight = newYorkNoon(month: 3, day: 7)
     static let clocksGoBackNight = newYorkNoon(month: 10, day: 31)
 
-    // Avoids the skipped hour (02:00 to 03:00), so only the clock change shows.
+    // No time typed between 01:00 and 03:00, where times are skipped or happen
+    // twice, so only the clock-change note shows.
     static let newYorkNightShift: [TimeSpan] = [
-        span(.work, from: (22, 0), to: (1, 0)),
-        span(.lunch, from: (1, 0), to: (1, 30)),
-        span(.work, from: (1, 30), to: (6, 0)),
+        span(.work, from: (22, 0), to: (0, 0)),
+        span(.lunch, from: (0, 0), to: (0, 30)),
+        span(.work, from: (0, 30), to: (6, 0)),
     ]
 
     static let skippedEndShift: [TimeSpan] = [

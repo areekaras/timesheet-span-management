@@ -89,25 +89,29 @@ struct DaylightSavingTests {
     }
 
     @Test(arguments: [
-        ("2026-03-07", "22:00", "02:30", [SkippedTime.Boundary.end]),
-        ("2026-03-08", "02:15", "02:45", [.start, .end]),
-        ("2026-03-07", "22:00", "06:00", []),
-        ("2026-10-31", "22:00", "01:30", []),
+        ("2026-03-07", "22:00", "02:30", [ClockChangeTime.Kind.skipped], [ClockChangeTime.Boundary.end]),
+        ("2026-03-08", "02:15", "02:45", [.skipped, .skipped], [.start, .end]),
+        ("2026-03-07", "22:00", "06:00", [], []),
+        ("2026-10-31", "22:00", "01:30", [.repeated], [.end]),
+        ("2026-11-01", "01:30", "02:30", [.repeated], [.start]),
+        ("2026-10-31", "22:00", "06:00", [], []),
     ])
-    func skippedTimes_areTheBoundariesThatDidNotExist(
+    func clockChangeTimes_areTheBoundariesSkippedOrRepeated(
         night: String,
         start: String,
         end: String,
-        expected: [SkippedTime.Boundary]
+        expectedKinds: [ClockChangeTime.Kind],
+        expectedBoundaries: [ClockChangeTime.Boundary]
     ) throws {
         let workday = try newYorkWorkday(on: night)
         let span = TimeSpan(kind: .work, start: try time(start), end: try time(end))
         let resolved = try #require(TimelineResolver.resolve([span]).first)
         let placement = try resolved.placement.get()
 
-        let skipped = workday.skippedTimes(of: placement)
+        let times = workday.clockChangeTimes(of: placement)
 
-        #expect(skipped.map(\.boundary) == expected)
+        #expect(times.map(\.kind) == expectedKinds)
+        #expect(times.map(\.boundary) == expectedBoundaries)
     }
 
     // MARK: - Helpers

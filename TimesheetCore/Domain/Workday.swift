@@ -3,6 +3,8 @@ import Foundation
 /// Converts timeline minutes into calendar dates for a given workday.
 public struct Workday: Sendable {
     private static let secondsPerMinute = 60.0
+    // Wider than any clock change, so the offset on the other side is found.
+    private static let secondsAroundClockChange = 3 * 60 * 60.0
 
     public let startOfDay: Date
     private let calendar: Calendar
@@ -44,8 +46,8 @@ public struct Workday: Sendable {
         return timeExists ? withLaterOffset : withMidnightOffset
     }
 
-    public func skippedTimes(of placement: Placement) -> [SkippedTime] {
-        let boundaries: [(SkippedTime.Boundary, Int)] = [
+    public func clockChangeTimes(of placement: Placement) -> [ClockChangeTime] {
+        let boundaries: [(ClockChangeTime.Boundary, Int)] = [
             (.start, placement.startMinute),
             (.end, placement.endMinute),
         ]
@@ -55,7 +57,26 @@ public struct Workday: Sendable {
             let clock = calendar.dateComponents([.hour, .minute], from: date)
             let typedMinute = minute % TimeOfDay.minutesPerDay
             let readMinute = (clock.hour ?? 0) * TimeOfDay.minutesPerHour + (clock.minute ?? 0)
-            return readMinute == typedMinute ? nil : SkippedTime(boundary: boundary, readAs: date)
+            if readMinute != typedMinute {
+                return ClockChangeTime(kind: .skipped, boundary: boundary, countedAs: date)
+            }
+            if happensTwice(date) {
+                return ClockChangeTime(kind: .repeated, boundary: boundary, countedAs: date)
+            }
+            return nil
+        }
+    }
+
+    // The same clock time exists twice if, read with the offset from the other
+    // side of a nearby clock change, it lands on a moment that has that offset.
+    private func happensTwice(_ date: Date) -> Bool {
+        let timeZone = calendar.timeZone
+        let offset = timeZone.secondsFromGMT(for: date)
+        let nearbyOffsets = [-Self.secondsAroundClockChange, Self.secondsAroundClockChange]
+            .map { timeZone.secondsFromGMT(for: date.addingTimeInterval($0)) }
+        return nearbyOffsets.contains { otherOffset in
+            let sameClockTime = date.addingTimeInterval(TimeInterval(offset - otherOffset))
+            return otherOffset != offset && timeZone.secondsFromGMT(for: sameClockTime) == otherOffset
         }
     }
 
